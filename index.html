@@ -1,0 +1,2068 @@
+
+<!DOCTYPE html>
+<html lang="tl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ikaw Lang — Ang Kwento nina Matt at Milca</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323:wght@400&display=swap');
+
+  :root {
+    --pixel-red: #C8102E;
+    --pixel-yellow: #F4A836;
+    --pixel-blue: #1A3A6B;
+    --pixel-pink: #F9C6CE;
+    --pixel-purple: #2D1B4E;
+    --pixel-green: #2D6A4F;
+    --pixel-sky: #87CEEB;
+    --pixel-dark: #0D0D1A;
+    --pixel-white: #F5F0E8;
+    --pixel-gold: #FFD700;
+    --pixel-orange: #FF6B35;
+    --pixel-teal: #20B2AA;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; image-rendering:pixelated; }
+
+  body {
+    background: #0D0D1A;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    min-height:100vh;
+    font-family:'Press Start 2P', monospace;
+    overflow:hidden;
+  }
+
+  #gameContainer {
+    width:800px;
+    height:560px;
+    position:relative;
+    overflow:hidden;
+    border:4px solid var(--pixel-yellow);
+    box-shadow:0 0 0 4px var(--pixel-red), 0 0 40px rgba(244,168,54,0.4), 0 0 80px rgba(200,16,46,0.2);
+  }
+
+  canvas { display:block; }
+
+  /* ===== SCREENS ===== */
+  .screen {
+    position:absolute;
+    top:0; left:0;
+    width:100%; height:100%;
+    display:none;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+  }
+  .screen.active { display:flex; }
+
+  /* ===== TITLE SCREEN ===== */
+  #titleScreen {
+    background: linear-gradient(180deg, #0D0D1A 0%, #1A0A2E 40%, #2D1B4E 100%);
+  }
+
+  .stars-bg {
+    position:absolute;
+    top:0;left:0;width:100%;height:100%;
+    pointer-events:none;
+  }
+
+  .title-pixel-art {
+    position:absolute;
+    bottom:80px;
+    width:100%;
+    display:flex;
+    justify-content:center;
+    gap:8px;
+  }
+
+  .title-logo {
+    font-family:'Press Start 2P',monospace;
+    font-size:28px;
+    color:var(--pixel-yellow);
+    text-shadow:4px 4px 0 var(--pixel-red), 8px 8px 0 #5A0010;
+    letter-spacing:4px;
+    animation: titleFloat 2s ease-in-out infinite;
+    z-index:10;
+    position:absolute;
+    top:120px;
+    text-align:center;
+    width:100%;
+  }
+
+  .title-sub {
+    font-family:'VT323',monospace;
+    font-size:22px;
+    color:var(--pixel-pink);
+    position:absolute;
+    top:175px;
+    letter-spacing:2px;
+    opacity:0.9;
+  }
+
+  .title-year {
+    font-family:'Press Start 2P',monospace;
+    font-size:9px;
+    color:#888;
+    position:absolute;
+    top:205px;
+    letter-spacing:2px;
+  }
+
+  @keyframes titleFloat {
+    0%,100%{transform:translateY(0);}
+    50%{transform:translateY(-8px);}
+  }
+
+  .blink {
+    animation: blink 1s step-end infinite;
+  }
+  @keyframes blink {0%,100%{opacity:1;}50%{opacity:0;}}
+
+  .start-prompt {
+    font-family:'Press Start 2P',monospace;
+    font-size:10px;
+    color:var(--pixel-yellow);
+    position:absolute;
+    bottom:40px;
+  }
+
+  /* ===== DIALOGUE BOX ===== */
+  #dialogueBox {
+    position:absolute;
+    bottom:0; left:0; right:0;
+    height:160px;
+    background: rgba(10,6,30,0.97);
+    border-top:4px solid var(--pixel-yellow);
+    padding:12px 16px 12px 16px;
+    display:none;
+    flex-direction:column;
+    z-index:100;
+  }
+  #dialogueBox.visible { display:flex; }
+
+  #speakerName {
+    font-family:'Press Start 2P',monospace;
+    font-size:9px;
+    color:var(--pixel-yellow);
+    margin-bottom:8px;
+    text-shadow:2px 2px 0 var(--pixel-red);
+  }
+
+  #dialogueText {
+    font-family:'VT323',monospace;
+    font-size:20px;
+    color:var(--pixel-white);
+    line-height:1.5;
+    flex:1;
+    overflow:hidden;
+  }
+
+  #dialogueContinue {
+    align-self:flex-end;
+    font-family:'Press Start 2P',monospace;
+    font-size:7px;
+    color:var(--pixel-yellow);
+    animation:blink 0.8s step-end infinite;
+  }
+
+  /* ===== CHOICES ===== */
+  #choicesBox {
+    position:absolute;
+    bottom:165px;
+    left:50%;
+    transform:translateX(-50%);
+    display:none;
+    flex-direction:column;
+    gap:6px;
+    z-index:101;
+    min-width:400px;
+  }
+  #choicesBox.visible { display:flex; }
+
+  .choice-btn {
+    background:rgba(10,6,30,0.95);
+    border:3px solid var(--pixel-yellow);
+    color:var(--pixel-white);
+    font-family:'VT323',monospace;
+    font-size:18px;
+    padding:8px 16px;
+    cursor:pointer;
+    text-align:left;
+    transition:all 0.1s;
+    position:relative;
+  }
+  .choice-btn:before {
+    content:'▶ ';
+    color:var(--pixel-yellow);
+    display:none;
+  }
+  .choice-btn:hover {
+    background:rgba(244,168,54,0.2);
+    border-color:var(--pixel-red);
+    color:var(--pixel-yellow);
+  }
+  .choice-btn:hover:before { display:inline; }
+
+  /* ===== MAP SCREEN ===== */
+  #mapScreen {
+    background:#0D1A0D;
+    flex-direction:column;
+  }
+
+  #mapCanvas {
+    position:absolute;
+    top:0;left:0;
+  }
+
+  #mapUI {
+    position:absolute;
+    top:8px; left:8px;
+    font-family:'Press Start 2P',monospace;
+    font-size:7px;
+    color:var(--pixel-yellow);
+    background:rgba(0,0,0,0.7);
+    padding:6px 10px;
+    border:2px solid var(--pixel-yellow);
+  }
+
+  #mapInstructions {
+    position:absolute;
+    bottom:10px;
+    left:50%;
+    transform:translateX(-50%);
+    font-family:'Press Start 2P',monospace;
+    font-size:7px;
+    color:var(--pixel-white);
+    background:rgba(0,0,0,0.7);
+    padding:6px 12px;
+    border:2px solid #444;
+    white-space:nowrap;
+  }
+
+  /* ===== SCENE SCREEN ===== */
+  #sceneScreen {
+    background:#000;
+  }
+
+  #sceneCanvas {
+    position:absolute;
+    top:0;left:0;
+  }
+
+  /* ===== HEART ANIMATION ===== */
+  .heart-anim {
+    position:absolute;
+    font-size:16px;
+    animation: heartRise 2s ease-out forwards;
+    z-index:200;
+    pointer-events:none;
+  }
+  @keyframes heartRise {
+    0%{opacity:1;transform:translateY(0) scale(1);}
+    100%{opacity:0;transform:translateY(-60px) scale(1.5);}
+  }
+
+  /* ===== ENDING SCREEN ===== */
+  #endingScreen {
+    background:linear-gradient(180deg,#0D0D1A,#1A0A2E);
+    flex-direction:column;
+    gap:20px;
+    padding:40px;
+    text-align:center;
+  }
+
+  #endingCanvas {
+    position:absolute;
+    top:0;left:0;
+  }
+
+  #endingText {
+    position:relative;
+    z-index:10;
+  }
+
+  /* ===== CHAPTER CARD ===== */
+  #chapterCard {
+    position:absolute;
+    top:50%;left:50%;
+    transform:translate(-50%,-50%);
+    background:rgba(10,6,30,0.95);
+    border:4px solid var(--pixel-yellow);
+    padding:24px 40px;
+    text-align:center;
+    z-index:500;
+    display:none;
+    flex-direction:column;
+    gap:12px;
+    box-shadow:0 0 0 4px var(--pixel-red);
+  }
+  #chapterCard.visible { display:flex; }
+  #chapterNum {
+    font-family:'Press Start 2P',monospace;
+    font-size:8px;
+    color:var(--pixel-red);
+    letter-spacing:3px;
+  }
+  #chapterTitle {
+    font-family:'VT323',monospace;
+    font-size:28px;
+    color:var(--pixel-yellow);
+  }
+
+  /* ===== PIXEL HEALTH/LOVE BAR ===== */
+  #loveBar {
+    position:absolute;
+    top:8px;right:8px;
+    background:rgba(0,0,0,0.7);
+    border:2px solid var(--pixel-pink);
+    padding:4px 8px;
+    display:none;
+    align-items:center;
+    gap:6px;
+    z-index:50;
+  }
+  #loveBar.visible { display:flex; }
+  .love-label {
+    font-family:'Press Start 2P',monospace;
+    font-size:6px;
+    color:var(--pixel-pink);
+  }
+  .love-hearts { font-size:10px; letter-spacing:2px; }
+
+  /* ===== FADE OVERLAY ===== */
+  #fadeOverlay {
+    position:absolute;
+    top:0;left:0;width:100%;height:100%;
+    background:black;
+    opacity:0;
+    pointer-events:none;
+    z-index:999;
+    transition:opacity 0.5s;
+  }
+
+  /* ===== PIXEL CURSOR ===== */
+  #gameContainer { cursor:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16'><rect x='0' y='0' width='4' height='12' fill='white'/><rect x='4' y='0' width='4' height='4' fill='white'/><rect x='4' y='8' width='4' height='4' fill='white'/><rect x='8' y='4' width='4' height='4' fill='white'/></svg>") 0 0, auto; }
+
+  /* music btn */
+  #musicBtn {
+    position:absolute;
+    top:8px;right:8px;
+    background:rgba(0,0,0,0.7);
+    border:2px solid #555;
+    color:#aaa;
+    font-family:'Press Start 2P',monospace;
+    font-size:6px;
+    padding:4px 6px;
+    cursor:pointer;
+    z-index:600;
+  }
+  #musicBtn:hover { border-color:var(--pixel-yellow); color:var(--pixel-yellow); }
+</style>
+</head>
+<body>
+<div id="gameContainer">
+  <canvas id="titleCanvas" width="800" height="560"></canvas>
+
+  <!-- TITLE SCREEN -->
+  <div id="titleScreen" class="screen active">
+    <canvas class="stars-bg" id="starsCanvas" width="800" height="560"></canvas>
+    <div class="title-logo">IKAW LANG</div>
+    <div class="title-sub">Ang Kwento nina Matt at Milca</div>
+    <div class="title-year">© 2015 • PIXELSOFT STUDIOS</div>
+    <div class="start-prompt blink">[ PINDUTIN ANG SPACE PARA MAGSIMULA ]</div>
+    <!-- Pixel art characters on title -->
+    <canvas id="titleCharCanvas" width="800" height="560" style="position:absolute;top:0;left:0;pointer-events:none;"></canvas>
+  </div>
+
+  <!-- SCENE SCREEN (for cutscenes/locations) -->
+  <div id="sceneScreen" class="screen">
+    <canvas id="sceneCanvas" width="800" height="400"></canvas>
+  </div>
+
+  <!-- MAP SCREEN -->
+  <div id="mapScreen" class="screen">
+    <canvas id="mapCanvas" width="800" height="560"></canvas>
+    <div id="mapUI">📍 MAPA</div>
+    <div id="mapInstructions">ARROW KEYS / WASD = GALAW • ENTER = PUMASOK • ESC = MAPA</div>
+  </div>
+
+  <!-- ENDING SCREEN -->
+  <div id="endingScreen" class="screen">
+    <canvas id="endingCanvas" width="800" height="560"></canvas>
+    <div id="endingText"></div>
+  </div>
+
+  <!-- CHAPTER CARD -->
+  <div id="chapterCard">
+    <div id="chapterNum"></div>
+    <div id="chapterTitle"></div>
+  </div>
+
+  <!-- DIALOGUE BOX -->
+  <div id="dialogueBox">
+    <div id="speakerName"></div>
+    <div id="dialogueText"></div>
+    <div id="dialogueContinue">▼ ITULOY</div>
+  </div>
+
+  <!-- CHOICES -->
+  <div id="choicesBox"></div>
+
+  <!-- LOVE BAR -->
+  <div id="loveBar">
+    <span class="love-label">LOVE:</span>
+    <span class="love-hearts" id="loveHearts">♡♡♡♡♡</span>
+  </div>
+
+  <!-- FADE -->
+  <div id="fadeOverlay" id="fadeOverlay"></div>
+
+  <!-- MUSIC BTN -->
+  <button id="musicBtn" onclick="toggleMusic()">♪ BGM</button>
+</div>
+
+<script>
+// ============================================================
+//  PIXEL ART ENGINE
+// ============================================================
+const P = 4; // pixel scale
+
+// ===== PIXEL DRAWING HELPERS =====
+function drawPixelRect(ctx, x, y, w, h, color) {
+  ctx.fillStyle = color;
+  ctx.fillRect(x*P, y*P, w*P, h*P);
+}
+function drawPixelText(ctx, text, x, y, color, size=1) {
+  ctx.fillStyle = color;
+  ctx.font = ${8*size}px 'Press Start 2P';
+  ctx.fillText(text, x*P, y*P);
+}
+
+// ===== SPRITE DEFINITIONS =====
+// Colors
+const C = {
+  skin:'#F4C5A0', skin2:'#E8A882', hair:'#2C1810', hair2:'#8B4513',
+  shirt_m:'#1A3A6B', shirt_f:'#F9C6CE', jeans:'#2D4A7A', skirt:'#D4608A',
+  shoes:'#2C1810', eye:'#1A1A1A', white:'#FFFFFF', blush:'#FF9999',
+  red:'#C8102E', yellow:'#F4A836', blue:'#1A3A6B', green:'#2D6A4F',
+  gray:'#888888', dark:'#1A1A1A', pink:'#FFB6C1', gold:'#FFD700',
+  orange:'#FF6B35', sky:'#87CEEB', cloud:'#F0F0F0', grass:'#5CB85C',
+  road:'#555555', sidewalk:'#AAAAAA', building:'#8B7355', window_lit:'#FFE08A',
+  window_dark:'#334455', truck:'#CC2222', truck2:'#AA1111', wheel:'#222',
+  sunset1:'#FF6B35', sunset2:'#FF4500', sunset3:'#FFD700', sea:'#006994',
+  sea2:'#004F6E', foam:'#E0F7FF',
+};
+
+// Matt sprite (16w x 28h pixels)
+function drawMatt(ctx, px, py, scale=1, flipX=false) {
+  const s = scale * P;
+  ctx.save();
+  if (flipX) {
+    ctx.translate(px * P + 8 * s, 0);
+    ctx.scale(-1, 1);
+    px = 0; py = py;
+    const draw = (x,y,w,h,c) => { ctx.fillStyle=c; ctx.fillRect(x*s, py*P+y*s, w*s, h*s); };
+    drawMattSprite(draw, 0, 0);
+  } else {
+    const draw = (x,y,w,h,c) => { ctx.fillStyle=c; ctx.fillRect(px*P+x*s, py*P+y*s, w*s, h*s); };
+    drawMattSprite(draw, 0, 0);
+  }
+  ctx.restore();
+}
+
+function drawMattSprite(d, ox, oy) {
+  // Hair
+  d(ox+2,oy+0,12,2,C.hair); d(ox+1,oy+1,14,3,C.hair); d(ox+3,oy+2,10,2,C.hair2);
+  // Face
+  d(ox+2,oy+3,12,6,C.skin);
+  // Eyes
+  d(ox+4,oy+5,2,2,C.eye); d(ox+10,oy+5,2,2,C.eye);
+  // Eyebrows
+  d(ox+4,oy+4,3,1,C.hair); d(ox+9,oy+4,3,1,C.hair);
+  // Mouth smile
+  d(ox+6,oy+8,4,1,C.hair); d(ox+5,oy+7,1,1,C.hair); d(ox+10,oy+7,1,1,C.hair);
+  // Ears
+  d(ox+1,oy+4,1,3,C.skin2); d(ox+14,oy+4,1,3,C.skin2);
+  // Neck
+  d(ox+6,oy+9,4,2,C.skin);
+  // Shirt (blue polo)
+  d(ox+2,oy+11,12,10,C.shirt_m);
+  // Collar
+  d(ox+5,oy+11,2,3,C.white); d(ox+9,oy+11,2,3,C.white); d(ox+7,oy+11,2,2,C.shirt_m);
+  // Arms
+  d(ox+0,oy+11,2,9,C.skin); d(ox+14,oy+11,2,9,C.skin);
+  // Shirt sleeves
+  d(ox+0,oy+11,3,4,C.shirt_m); d(ox+13,oy+11,3,4,C.shirt_m);
+  // Hands
+  d(ox+0,oy+20,2,2,C.skin); d(ox+14,oy+20,2,2,C.skin);
+  // Jeans
+  d(ox+2,oy+21,5,7,C.jeans); d(ox+9,oy+21,5,7,C.jeans); d(ox+7,oy+21,2,5,C.dark);
+  // Shoes
+  d(ox+2,oy+27,5,2,C.shoes); d(ox+9,oy+27,5,2,C.shoes);
+}
+
+function drawMilca(ctx, px, py, scale=1, flipX=false) {
+  const s = scale * P;
+  const draw = (x,y,w,h,c) => { ctx.fillStyle=c; ctx.fillRect(px*P+x*s, py*P+y*s, w*s, h*s); };
+  drawMilcaSprite(draw, 0, 0);
+}
+
+function drawMilcaSprite(d, ox, oy) {
+  // Long hair left
+  d(ox+0,oy+2,3,18,C.hair2); d(ox+1,oy+2,2,20,C.hair);
+  // Long hair right
+  d(ox+13,oy+2,3,18,C.hair2); d(ox+13,oy+2,2,20,C.hair);
+  // Hair top
+  d(ox+2,oy+0,12,2,C.hair); d(ox+1,oy+1,14,3,C.hair);
+  // Face
+  d(ox+3,oy+3,10,6,C.skin);
+  // Eyes (big anime-ish)
+  d(ox+4,oy+5,3,2,C.dark); d(ox+4,oy+5,3,2,'#3D1C8E');
+  d(ox+9,oy+5,3,2,C.dark); d(ox+9,oy+5,3,2,'#3D1C8E');
+  // Eye shine
+  d(ox+5,oy+5,1,1,C.white); d(ox+10,oy+5,1,1,C.white);
+  // Eyelashes
+  d(ox+4,oy+4,4,1,C.dark); d(ox+9,oy+4,4,1,C.dark);
+  // Blush
+  d(ox+3,oy+7,2,1,C.blush); d(ox+11,oy+7,2,1,C.blush);
+  // Mouth
+  d(ox+6,oy+8,4,1,'#CC6699'); d(ox+7,oy+8,2,1,'#FF99BB');
+  // Nose
+  d(ox+7,oy+7,2,1,C.skin2);
+  // Ears
+  d(ox+2,oy+5,1,2,C.skin2); d(ox+13,oy+5,1,2,C.skin2);
+  // Earrings
+  d(ox+2,oy+7,1,1,C.gold); d(ox+13,oy+7,1,1,C.gold);
+  // Neck
+  d(ox+6,oy+9,4,2,C.skin);
+  // Pink dress/blouse
+  d(ox+2,oy+11,12,10,C.shirt_f);
+  // Collar ruffles
+  d(ox+5,oy+11,6,2,C.white);
+  // Skirt
+  d(ox+2,oy+21,12,6,C.skirt);
+  // Legs
+  d(ox+4,oy+27,3,3,C.skin); d(ox+9,oy+27,3,3,C.skin);
+  // Shoes (cute flats)
+  d(ox+3,oy+29,4,2,'#CC4488'); d(ox+9,oy+29,4,2,'#CC4488');
+  // Arms
+  d(ox+0,oy+11,2,8,C.skin); d(ox+14,oy+11,2,8,C.skin);
+  // Blouse sleeves
+  d(ox+0,oy+11,3,4,C.shirt_f); d(ox+13,oy+11,3,4,C.shirt_f);
+  // Bag
+  d(ox+14,oy+15,3,5,'#D4A020'); d(ox+14,oy+16,1,3,'#AA7A10');
+}
+
+// ===== STARS ANIMATION =====
+const starsCanvas = document.getElementById('starsCanvas');
+const starsCtx = starsCanvas.getContext('2d');
+const stars = Array.from({length:80},()=>({
+  x:Math.random()*800, y:Math.random()*300,
+  r:Math.random()*2+0.5, b:Math.random()*Math.PI*2,
+  sp:Math.random()*0.02+0.01
+}));
+
+function drawStars() {
+  starsCtx.clearRect(0,0,800,560);
+  stars.forEach(s=>{
+    s.b += s.sp;
+    const a = (Math.sin(s.b)+1)/2*0.7+0.3;
+    starsCtx.fillStyle=`rgba(255,255,220,${a})`;
+    starsCtx.fillRect(Math.floor(s.x),Math.floor(s.y),Math.ceil(s.r),Math.ceil(s.r));
+  });
+}
+
+// ===== TITLE CHAR CANVAS =====
+const titleCharCanvas = document.getElementById('titleCharCanvas');
+const titleCharCtx = titleCharCanvas.getContext('2d');
+let titleCharAnim = 0;
+
+function drawTitleChars() {
+  titleCharCtx.clearRect(0,0,800,560);
+  // Draw pixel moon
+  titleCharCtx.fillStyle='#FFF5C0';
+  for(let dy=-4;dy<=4;dy++) for(let dx=-4;dx<=4;dx++) {
+    if(dx*dx+dy*dy<=16) titleCharCtx.fillRect(680+dx*4,80+dy*4,4,4);
+  }
+  // Moon shadow
+  titleCharCtx.fillStyle='#1A0A2E';
+  for(let dy=-3;dy<=3;dy++) for(let dx=0;dx<=3;dx++) {
+    if(dx*dx+dy*dy<=9) titleCharCtx.fillRect(684+dx*4,80+dy*4,4,4);
+  }
+  // Draw Matt on title
+  const bobMatt = Math.sin(titleCharAnim*0.05)*2;
+  drawMatt(titleCharCtx, 15, 35+bobMatt, 1.5);
+  // Draw Milca on title
+  const bobMilca = Math.sin(titleCharAnim*0.05+1)*2;
+  drawMilca(titleCharCtx, 118, 35+bobMilca, 1.5);
+  // Heart between them
+  const heartPulse = Math.abs(Math.sin(titleCharAnim*0.05))*3;
+  titleCharCtx.fillStyle='#FF3366';
+  titleCharCtx.font=`${20+heartPulse}px serif`;
+  titleCharCtx.fillText('♥',365,310);
+  titleCharAnim++;
+}
+
+// ===== MAP SYSTEM =====
+const mapCanvas = document.getElementById('mapCanvas');
+const mapCtx = mapCanvas.getContext('2d');
+
+const LOCATIONS = {
+  school: { x:15, y:8, w:14, h:10, label:'PAARALAN', color:'#1A3A6B', roofColor:'#122B52', winColor:'#87CEEB', doorColor:'#8B4513' },
+  gym:    { x:48, y:8, w:12, h:10, label:'GYM', color:'#4A4A4A', roofColor:'#333', winColor:'#FF6B35', doorColor:'#5A3010' },
+  house:  { x:15, y:35, w:10, h:10, label:'BAHAY', color:'#D4A574', roofColor:'#8B4513', winColor:'#FFE08A', doorColor:'#5A3010' },
+  jollibee:{ x:48, y:35, w:14, h:10, label:'JOLLIBEE', color:'#C8102E', roofColor:'#AA0020', winColor:'#FFE08A', doorColor:'#8B0000' },
+};
+
+const player = { x:38*P, y:28*P, speed:3, facing:'down', walkFrame:0, frameTimer:0 };
+let currentMap = 'world';
+let mapAvailable = true;
+
+// Draw pixel building
+function drawBuilding(ctx, loc, highlight=false) {
+  const bx=loc.x*P, by=loc.y*P, bw=loc.w*P, bh=loc.h*P;
+  // Shadow
+  ctx.fillStyle='rgba(0,0,0,0.3)';
+  ctx.fillRect(bx+6,by+6,bw,bh);
+  // Main body
+  ctx.fillStyle = highlight ? brighten(loc.color,40) : loc.color;
+  ctx.fillRect(bx,by,bw,bh);
+  // Roof
+  ctx.fillStyle = loc.roofColor;
+  ctx.fillRect(bx-4,by,bw+8,8);
+  // Roof peak
+  ctx.fillStyle = loc.roofColor;
+  ctx.beginPath();
+  ctx.moveTo(bx+bw/2,by-12);
+  ctx.lineTo(bx-4,by);
+  ctx.lineTo(bx+bw+4,by);
+  ctx.fill();
+  // Windows
+  for(let i=0;i<3;i++) {
+    ctx.fillStyle=loc.winColor;
+    ctx.fillRect(bx+4+i*12,by+12,10,10);
+    ctx.fillStyle='rgba(255,255,255,0.3)';
+    ctx.fillRect(bx+4+i*12,by+12,5,5);
+  }
+  // Door
+  ctx.fillStyle=loc.doorColor;
+  ctx.fillRect(bx+bw/2-6,by+bh-16,12,16);
+  // Door knob
+  ctx.fillStyle='#FFD700';
+  ctx.fillRect(bx+bw/2+2,by+bh-10,3,3);
+  // Label
+  ctx.fillStyle='#FFF';
+  ctx.font='bold 9px "Press Start 2P"';
+  ctx.textAlign='center';
+  ctx.fillText(loc.label,bx+bw/2,by-18);
+  ctx.textAlign='left';
+}
+
+function brighten(hex, amt) {
+  const r=parseInt(hex.slice(1,3),16), g=parseInt(hex.slice(3,5),16), b=parseInt(hex.slice(5,7),16);
+  return rgb(${Math.min(r+amt,255)},${Math.min(g+amt,255)},${Math.min(b+amt,255)});
+}
+
+function drawWorldMap() {
+  mapCtx.clearRect(0,0,800,560);
+  // Sky gradient
+  const sky = mapCtx.createLinearGradient(0,0,0,400);
+  sky.addColorStop(0,'#87CEEB'); sky.addColorStop(1,'#98D8F0');
+  mapCtx.fillStyle=sky;
+  mapCtx.fillRect(0,0,800,400);
+  // Ground
+  const ground = mapCtx.createLinearGradient(0,380,0,560);
+  ground.addColorStop(0,'#5CB85C'); ground.addColorStop(1,'#3A8A3A');
+  mapCtx.fillStyle=ground;
+  mapCtx.fillRect(0,380,800,180);
+
+  // Pixel clouds
+  [[80,60],[250,40],[500,70],[680,45]].forEach(([cx,cy])=>{
+    mapCtx.fillStyle='#F0F0F0';
+    mapCtx.fillRect(cx,cy,40,16);
+    mapCtx.fillRect(cx+8,cy-8,24,12);
+    mapCtx.fillRect(cx-4,cy+4,12,8);
+  });
+
+  // Pixel roads (cross pattern)
+  mapCtx.fillStyle='#666';
+  mapCtx.fillRect(0,26*P,800,5*P); // horizontal
+  mapCtx.fillRect(38*P,0,5*P,560); // vertical
+  // Road lines
+  mapCtx.fillStyle='#FFD700';
+  mapCtx.setLineDash([16,16]);
+  mapCtx.strokeStyle='#FFD700';
+  mapCtx.lineWidth=2;
+  mapCtx.beginPath();
+  mapCtx.moveTo(0,28*P); mapCtx.lineTo(800,28*P);
+  mapCtx.moveTo(40*P,0); mapCtx.lineTo(40*P,560);
+  mapCtx.stroke();
+  mapCtx.setLineDash([]);
+
+  // Pixel trees
+  [[30*P,22*P],[60*P,22*P],[30*P,34*P],[60*P,34*P]].forEach(([tx,ty])=>{
+    mapCtx.fillStyle='#2D6A4F';
+    mapCtx.fillRect(tx,ty-16,16,20);
+    mapCtx.fillRect(tx-4,ty-8,24,12);
+    mapCtx.fillStyle='#8B5E3C';
+    mapCtx.fillRect(tx+4,ty+4,8,8);
+  });
+
+  // Buildings
+  Object.values(LOCATIONS).forEach(loc=>drawBuilding(mapCtx,loc));
+
+  // Player
+  drawPlayerSprite(mapCtx, player.x, player.y);
+
+  // Direction prompt near nearby building
+  const nearby = getNearbyLocation();
+  if(nearby) {
+    mapCtx.fillStyle='rgba(0,0,0,0.7)';
+    const lx = LOCATIONS[nearby].x*P + LOCATIONS[nearby].w*P/2;
+    const ly = LOCATIONS[nearby].y*P + LOCATIONS[nearby].h*P + 20;
+    mapCtx.fillRect(lx-40,ly,80,18);
+    mapCtx.fillStyle='#FFD700';
+    mapCtx.font='7px "Press Start 2P"';
+    mapCtx.textAlign='center';
+    mapCtx.fillText('[ ENTER ]',lx,ly+13);
+    mapCtx.textAlign='left';
+  }
+}
+
+function drawPlayerSprite(ctx, px, py) {
+  // Simple walking player sprite (Matt)
+  const leg = Math.floor(player.walkFrame/6)%2;
+  // Body
+  ctx.fillStyle=C.shirt_m;
+  ctx.fillRect(px-6,py-24,12,12);
+  // Head
+  ctx.fillStyle=C.skin;
+  ctx.fillRect(px-5,py-36,10,12);
+  ctx.fillStyle=C.hair;
+  ctx.fillRect(px-5,py-36,10,4);
+  // Legs
+  ctx.fillStyle=C.jeans;
+  if(leg===0){ctx.fillRect(px-4,py-12,4,12);ctx.fillRect(px+1,py-12+4,4,8);}
+  else{ctx.fillRect(px-4,py-12+4,4,8);ctx.fillRect(px+1,py-12,4,12);}
+  // Shoes
+  ctx.fillStyle=C.shoes;
+  ctx.fillRect(px-5,py,5,4); ctx.fillRect(px+1,py,5,4);
+  // Eyes
+  ctx.fillStyle=C.dark;
+  if(player.facing==='down'){ctx.fillRect(px-2,py-26,2,2);ctx.fillRect(px+2,py-26,2,2);}
+}
+
+function getNearbyLocation() {
+  for(const [key,loc] of Object.entries(LOCATIONS)) {
+    const lx = loc.x*P + loc.w*P/2;
+    const ly = loc.y*P + loc.h*P;
+    if(Math.abs(player.x-lx)<40 && Math.abs(player.y-ly)<40) return key;
+  }
+  return null;
+}
+
+// ===== SCENE RENDERER =====
+const sceneCanvas = document.getElementById('sceneCanvas');
+const sceneCtx = sceneCanvas.getContext('2d');
+
+function drawScene_School(timeOfDay='day') {
+  const ctx = sceneCtx;
+  ctx.clearRect(0,0,800,400);
+  // Sky
+  const skyG = ctx.createLinearGradient(0,0,0,250);
+  if(timeOfDay==='day'){
+    skyG.addColorStop(0,'#4A90D9'); skyG.addColorStop(1,'#87CEEB');
+  } else {
+    skyG.addColorStop(0,'#FF6B35'); skyG.addColorStop(1,'#FF9966');
+  }
+  ctx.fillStyle=skyG;
+  ctx.fillRect(0,0,800,280);
+  // Sun/sunset glow
+  if(timeOfDay==='day'){
+    ctx.fillStyle='#FFFF99';
+    ctx.beginPath(); ctx.arc(680,60,30,0,Math.PI*2); ctx.fill();
+  }
+  // Ground
+  ctx.fillStyle='#7EC850';
+  ctx.fillRect(0,280,800,120);
+  // Sidewalk
+  ctx.fillStyle='#CCCCCC';
+  ctx.fillRect(0,310,800,30);
+  // School building (large)
+  ctx.fillStyle='#1A3A6B';
+  ctx.fillRect(100,100,500,200);
+  ctx.fillStyle='#122B52';
+  ctx.fillRect(80,80,540,30);
+  // Roof peak
+  ctx.fillStyle='#0D1F3C';
+  ctx.beginPath();
+  ctx.moveTo(350,40); ctx.lineTo(80,80); ctx.lineTo(620,80);
+  ctx.closePath(); ctx.fill();
+  // School sign
+  ctx.fillStyle='#F4A836';
+  ctx.fillRect(200,110,280,30);
+  ctx.fillStyle='#0D1F3C';
+  ctx.font='bold 10px "Press Start 2P"';
+  ctx.textAlign='center';
+  ctx.fillText('MABUHAY NATIONAL HIGH',350,131);
+  ctx.textAlign='left';
+  // Windows (lit)
+  for(let i=0;i<5;i++){
+    ctx.fillStyle=timeOfDay==='day'?'#87CEEB':'#FFE08A';
+    ctx.fillRect(110+i*90,150,60,50);
+    ctx.fillStyle='rgba(255,255,255,0.4)';
+    ctx.fillRect(110+i*90,150,30,25);
+  }
+  // Main door (double)
+  ctx.fillStyle='#8B4513';
+  ctx.fillRect(300,220,80,80);
+  ctx.fillStyle='#6B3410';
+  ctx.fillRect(300,220,40,80);
+  ctx.fillStyle='#FFD700';
+  ctx.fillRect(334,260,6,6); ctx.fillRect(374,260,6,6);
+  // Steps
+  ctx.fillStyle='#999';
+  ctx.fillRect(270,300,160,10);
+  ctx.fillRect(285,290,130,10);
+  // Pixel trees flanking
+  [[60,260],[640,260],[30,270],[670,270]].forEach(([tx,ty],i)=>{
+    ctx.fillStyle=i%2===0?'#2D6A4F':'#3A8A3A';
+    ctx.fillRect(tx-16,ty-40,32,44);
+    ctx.fillRect(tx-22,ty-24,44,28);
+    ctx.fillStyle='#5A3010';
+    ctx.fillRect(tx-6,ty+4,12,20);
+  });
+  // Flagpole
+  ctx.fillStyle='#888';
+  ctx.fillRect(70,100,4,180);
+  ctx.fillStyle='#C8102E';
+  ctx.fillRect(74,102,32,20);
+  ctx.fillStyle='#0038A8';
+  ctx.fillRect(74,112,32,10);
+  ctx.fillStyle='#FFD700';
+  for(let i=0;i<4;i++) ctx.fillRect(74+i*8,102,8,8);
+}
+
+function drawScene_House() {
+  const ctx = sceneCtx;
+  ctx.clearRect(0,0,800,400);
+  // Evening sky
+  const skyG = ctx.createLinearGradient(0,0,0,300);
+  skyG.addColorStop(0,'#1A0A2E'); skyG.addColorStop(0.5,'#2D1B4E'); skyG.addColorStop(1,'#4A2070');
+  ctx.fillStyle=skyG; ctx.fillRect(0,0,800,300);
+  // Stars
+  for(let i=0;i<50;i++){
+    const sx=Math.sin(i*137)*400+400, sy=Math.cos(i*97)*120+60;
+    ctx.fillStyle='rgba(255,255,220,0.😎';
+    ctx.fillRect(sx,sy,2,2);
+  }
+  // Moon
+  ctx.fillStyle='#FFF5C0';
+  ctx.beginPath(); ctx.arc(680,70,25,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#1A0A2E';
+  ctx.beginPath(); ctx.arc(690,65,20,0,Math.PI*2); ctx.fill();
+  // Ground/yard
+  ctx.fillStyle='#2A5A1A'; ctx.fillRect(0,300,800,100);
+  ctx.fillStyle='#1E4412'; ctx.fillRect(0,340,800,60);
+  // Fence
+  for(let i=0;i<800;i+=30){
+    ctx.fillStyle='#D4B896'; ctx.fillRect(i,290,6,50); ctx.fillRect(i+12,290,6,50);
+    ctx.fillRect(i,310,24,6);
+  }
+  // House
+  ctx.fillStyle='#D4A574'; ctx.fillRect(200,140,380,175);
+  // Roof
+  ctx.fillStyle='#8B4513';
+  ctx.beginPath(); ctx.moveTo(180,145); ctx.lineTo(390,60); ctx.lineTo(600,145); ctx.closePath(); ctx.fill();
+  // Roof ridge
+  ctx.fillStyle='#6B3410'; ctx.fillRect(378,58,24,90);
+  // Chimney
+  ctx.fillStyle='#888'; ctx.fillRect(520,70,30,60);
+  ctx.fillStyle='#555'; ctx.fillRect(516,66,38,12);
+  // Smoke
+  ctx.fillStyle='rgba(200,200,200,0.3)';
+  for(let i=0;i<3;i++) { ctx.beginPath(); ctx.arc(535+i*4,50-i*15,8+i*4,0,Math.PI*2); ctx.fill(); }
+  // Windows (warm glow)
+  [[220,180,90,70],[440,180,90,70]].forEach(([wx,wy,ww,wh])=>{
+    const wg = ctx.createRadialGradient(wx+ww/2,wy+wh/2,5,wx+ww/2,wy+wh/2,ww/2);
+    wg.addColorStop(0,'#FFE08A'); wg.addColorStop(1,'#FF8C00');
+    ctx.fillStyle=wg; ctx.fillRect(wx,wy,ww,wh);
+    ctx.strokeStyle='#5A3010'; ctx.lineWidth=4; ctx.strokeRect(wx,wy,ww,wh);
+    // Curtains
+    ctx.fillStyle='rgba(200,100,100,0.5)'; ctx.fillRect(wx,wy,ww/3,wh);
+    ctx.fillRect(wx+ww*2/3,wy,ww/3,wh);
+    // Cross
+    ctx.fillStyle='#5A3010'; ctx.fillRect(wx+ww/2-2,wy,4,wh); ctx.fillRect(wx,wy+wh/2-2,ww,4);
+  });
+  // Door
+  ctx.fillStyle='#5A3010'; ctx.fillRect(345,230,90,85);
+  ctx.fillStyle='#4A2808'; ctx.fillRect(345,230,45,85);
+  // Door window
+  ctx.fillStyle='rgba(255,224,138,0.😎'; ctx.fillRect(360,235,60,30);
+  ctx.fillStyle='#FFD700'; ctx.fillRect(378,275,14,14);
+  // Porch light glow
+  const glow = ctx.createRadialGradient(390,228,0,390,228,60);
+  glow.addColorStop(0,'rgba(255,200,100,0.4)'); glow.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=glow; ctx.fillRect(330,170,120,120);
+  ctx.fillStyle='#FFD700'; ctx.beginPath(); ctx.arc(390,228,5,0,Math.PI*2); ctx.fill();
+  // Porch
+  ctx.fillStyle='#C4956A'; ctx.fillRect(280,310,220,20);
+  // Potted plants
+  [[260,295],[480,295]].forEach(([px,py])=>{
+    ctx.fillStyle='#8B4513'; ctx.fillRect(px-10,py+10,20,15);
+    ctx.fillStyle='#2D6A4F'; ctx.fillRect(px-8,py,16,14); ctx.fillRect(px-14,py+4,10,10); ctx.fillRect(px+4,py+4,10,10);
+  });
+  // Path to door
+  ctx.fillStyle='#C4A882';
+  for(let py=330;py<400;py+=16) ctx.fillRect(360,py,80,12);
+}
+
+function drawScene_Gym() {
+  const ctx = sceneCtx;
+  ctx.clearRect(0,0,800,400);
+  // Interior gym
+  ctx.fillStyle='#2A2A2A'; ctx.fillRect(0,0,800,400);
+  // Floor
+  const floorG = ctx.createLinearGradient(0,300,0,400);
+  floorG.addColorStop(0,'#5A3E28'); floorG.addColorStop(1,'#3A2810');
+  ctx.fillStyle=floorG; ctx.fillRect(0,300,800,100);
+  // Floor lines
+  ctx.strokeStyle='#7A5E48'; ctx.lineWidth=2;
+  for(let i=0;i<800;i+=60){ ctx.beginPath(); ctx.moveTo(i,300); ctx.lineTo(i,400); ctx.stroke(); }
+  ctx.beginPath(); ctx.moveTo(0,350); ctx.lineTo(800,350); ctx.stroke();
+  // Ceiling lights
+  for(let i=0;i<4;i++){
+    const glow = ctx.createRadialGradient(100+i*200,0,0,100+i*200,0,150);
+    glow.addColorStop(0,'rgba(255,240,200,0.3)'); glow.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=glow; ctx.fillRect(0,0,800,400);
+    ctx.fillStyle='#FFFDE0'; ctx.fillRect(90+i*200,0,20,8);
+  }
+  // Treadmills
+  [[80,240],[220,240],[360,240]].forEach(([tx,ty])=>{
+    ctx.fillStyle='#333'; ctx.fillRect(tx,ty,120,70);
+    ctx.fillStyle='#555'; ctx.fillRect(tx+5,ty+5,110,40);
+    ctx.fillStyle='#FF6B35'; ctx.fillRect(tx+10,ty+10,90,20);
+    ctx.fillStyle='#888'; ctx.fillRect(tx+10,ty-30,8,34); ctx.fillRect(tx+102,ty-30,8,34);
+    ctx.fillStyle='#666'; ctx.fillRect(tx+18,ty-28,86,12);
+    // Screen
+    ctx.fillStyle='#001133'; ctx.fillRect(tx+30,ty-26,60,8);
+    ctx.fillStyle='#00FF00'; ctx.fillRect(tx+32,ty-25,20,6);
+  });
+  // Weights rack
+  ctx.fillStyle='#444'; ctx.fillRect(520,200,240,20);
+  ctx.fillStyle='#666'; ctx.fillRect(520,220,240,80);
+  [0,40,80,120,160,200].forEach(i=>{
+    const colors=['#888','#666','#333','#999','#555','#444'];
+    ctx.fillStyle=colors[i/40]; ctx.beginPath(); ctx.arc(540+i,260,16,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='rgba(0,0,0,0.3)'; ctx.fillRect(524+i,244,32,4);
+  });
+  // Mirror wall
+  const mirrorG = ctx.createLinearGradient(0,0,0,300);
+  mirrorG.addColorStop(0,'rgba(180,220,255,0.15)'); mirrorG.addColorStop(1,'rgba(100,150,200,0.05)');
+  ctx.fillStyle=mirrorG; ctx.fillRect(0,0,800,300);
+  ctx.strokeStyle='rgba(200,230,255,0.3)'; ctx.lineWidth=2;
+  for(let i=0;i<800;i+=120){ ctx.beginPath(); ctx.moveTo(i,0); ctx.lineTo(i,300); ctx.stroke(); }
+  // Motivation posters
+  [[50,80,100,70,'#C8102E','NEVER\nGIVE UP'],[660,80,100,70,'#1A3A6B','PUSH\nHARDER']].forEach(([px,py,pw,ph,pc,txt])=>{
+    ctx.fillStyle=pc; ctx.fillRect(px,py,pw,ph);
+    ctx.fillStyle='#FFD700'; ctx.font='bold 9px "Press Start 2P"';
+    ctx.textAlign='center';
+    txt.split('\n').forEach((t,i)=>ctx.fillText(t,px+pw/2,py+24+i*16));
+    ctx.textAlign='left';
+  });
+}
+
+function drawScene_Jollibee() {
+  const ctx = sceneCtx;
+  ctx.clearRect(0,0,800,400);
+  // Exterior Jollibee
+  // Sky (afternoon)
+  const sky = ctx.createLinearGradient(0,0,0,250);
+  sky.addColorStop(0,'#87CEEB'); sky.addColorStop(1,'#B0E0FF');
+  ctx.fillStyle=sky; ctx.fillRect(0,0,800,260);
+  // Ground
+  ctx.fillStyle='#999'; ctx.fillRect(0,260,800,140);
+  // Sidewalk
+  ctx.fillStyle='#BBB'; ctx.fillRect(0,280,800,80);
+  ctx.strokeStyle='#CCC'; ctx.lineWidth=2;
+  for(let i=0;i<800;i+=40){ ctx.beginPath(); ctx.moveTo(i,280); ctx.lineTo(i,360); ctx.stroke(); }
+  // Jollibee building
+  ctx.fillStyle='#C8102E'; ctx.fillRect(150,60,500,220);
+  // Roof overhang
+  ctx.fillStyle='#AA0020'; ctx.fillRect(120,50,560,30);
+  ctx.fillStyle='#FF3355'; ctx.fillRect(120,50,560,8);
+  // Big sign board
+  ctx.fillStyle='#CC0020'; ctx.fillRect(160,55,480,40);
+  ctx.fillStyle='#FFD700';
+  ctx.font='bold 22px "Press Start 2P"';
+  ctx.textAlign='center';
+  ctx.fillText('Jollibee', 400, 86);
+  ctx.textAlign='left';
+  // Jollibee bee logo (pixel art face)
+  ctx.fillStyle='#FFD700'; ctx.fillRect(720,40,60,60);
+  ctx.fillStyle='#FF3355'; ctx.fillRect(722,60,56,40);
+  ctx.fillStyle='#000'; ctx.fillRect(730,48,10,10); ctx.fillRect(750,48,10,10);
+  ctx.fillStyle='#FF0000'; ctx.fillRect(738,62,24,10);
+  ctx.fillStyle='#FFD700'; ctx.fillRect(736,70,12,4); ctx.fillRect(740,70,4,12);
+  // Antennae
+  ctx.fillStyle='#FF0000'; ctx.fillRect(735,35,6,12); ctx.fillRect(759,35,6,12);
+  ctx.fillRect(733,30,10,8); ctx.fillRect(757,30,10,8);
+  // Big windows
+  [[160,100,150,120],[330,100,140,120],[490,100,160,120]].forEach(([wx,wy,ww,wh])=>{
+    ctx.fillStyle='rgba(255,250,220,0.9)'; ctx.fillRect(wx,wy,ww,wh);
+    ctx.strokeStyle='#AA0020'; ctx.lineWidth=6; ctx.strokeRect(wx,wy,ww,wh);
+    // Interior silhouettes
+    ctx.fillStyle='rgba(100,50,0,0.2)';
+    ctx.fillRect(wx+10,wy+50,ww-20,wh-50);
+    // Table silhouette
+    ctx.fillStyle='rgba(100,60,20,0.4)';
+    ctx.fillRect(wx+20,wy+70,ww-40,10);
+    ctx.fillRect(wx+30,wy+80,8,wh-80);
+    ctx.fillRect(wx+ww-40,wy+80,8,wh-80);
+  });
+  // Entrance door
+  ctx.fillStyle='rgba(255,250,220,0.95)'; ctx.fillRect(350,200,100,80);
+  ctx.strokeStyle='#AA0020'; ctx.lineWidth=5; ctx.strokeRect(350,200,100,80);
+  // Door sign
+  ctx.fillStyle='#C8102E'; ctx.fillRect(355,205,90,20);
+  ctx.fillStyle='#FFD700'; ctx.font='6px "Press Start 2P"'; ctx.textAlign='center';
+  ctx.fillText('BUKAS',400,218); ctx.textAlign='left';
+  // Handle
+  ctx.fillStyle='#FFD700'; ctx.fillRect(393,252,14,8);
+  // Parking lot markers
+  ctx.strokeStyle='#FFFF00'; ctx.lineWidth=3; ctx.setLineDash([10,10]);
+  for(let i=0;i<4;i++){ ctx.beginPath(); ctx.moveTo(50+i*180,260); ctx.lineTo(50+i*180,360); ctx.stroke(); }
+  ctx.setLineDash([]);
+  // Cars in parking
+  [[80,295,'#2244AA'],[250,295,'#AA2222'],[600,295,'#224422']].forEach(([cx,cy,cc])=>{
+    ctx.fillStyle=cc; ctx.fillRect(cx,cy,80,30);
+    ctx.fillStyle=brighten(cc,40); ctx.fillRect(cx+5,cy-12,70,16);
+    ctx.fillStyle='#88CCFF'; ctx.fillRect(cx+8,cy-10,60,12);
+    ctx.fillStyle='#111'; ctx.fillRect(cx+4,cy+24,18,10); ctx.fillRect(cx+58,cy+24,18,10);
+    ctx.fillStyle='#888'; ctx.beginPath(); ctx.arc(cx+13,cy+29,5,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(cx+67,cy+29,5,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#FFFF00'; ctx.fillRect(cx+64,cy+4,8,6);
+    ctx.fillStyle='#FF0000'; ctx.fillRect(cx+4,cy+4,8,6);
+  });
+  // Menu board outside
+  ctx.fillStyle='#800020'; ctx.fillRect(640,180,120,80);
+  ctx.fillStyle='#FFD700'; ctx.font='7px "Press Start 2P"'; ctx.textAlign='center';
+  ['JOLLY MEAL','₱99','BURGER STEAK','₱129'].forEach((t,i)=>ctx.fillText(t,700,200+i*14));
+  ctx.textAlign='left';
+}
+
+function drawScene_JollibeeInterior() {
+  const ctx = sceneCtx;
+  ctx.clearRect(0,0,800,400);
+  // Interior
+  ctx.fillStyle='#FFF5E0'; ctx.fillRect(0,0,800,400);
+  // Floor (checkered)
+  for(let y=300;y<400;y+=20) for(let x=0;x<800;x+=20){
+    ctx.fillStyle=((x+y)/20)%2===0?'#FFEECC':'#FFD899';
+    ctx.fillRect(x,y,20,20);
+  }
+  // Ceiling
+  ctx.fillStyle='#FFF0D0'; ctx.fillRect(0,0,800,60);
+  // Ceiling lights
+  [100,300,500,700].forEach(lx=>{
+    ctx.fillStyle='#FFA500'; ctx.fillRect(lx-20,0,40,15);
+    const glow = ctx.createRadialGradient(lx,15,0,lx,15,120);
+    glow.addColorStop(0,'rgba(255,220,100,0.4)'); glow.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=glow; ctx.fillRect(0,0,800,400);
+  });
+  // Walls
+  ctx.fillStyle='#FFE4A0'; ctx.fillRect(0,0,20,400); ctx.fillRect(780,0,20,400);
+  // Wall art / decor
+  [[50,80,120,90,'Jolly\nMeal'],[630,80,120,90,'Yum\nBurger']].forEach(([px,py,pw,ph,t])=>{
+    ctx.fillStyle='#C8102E'; ctx.fillRect(px,py,pw,ph);
+    ctx.fillStyle='#FFD700'; ctx.font='10px "Press Start 2P"'; ctx.textAlign='center';
+    t.split('\n').forEach((l,i)=>ctx.fillText(l,px+pw/2,py+30+i*18));
+    ctx.textAlign='left';
+  });
+  // Counter / ordering area (back)
+  ctx.fillStyle='#C8102E'; ctx.fillRect(0,60,800,100);
+  ctx.fillStyle='#AA0020'; ctx.fillRect(0,155,800,15);
+  // Menu boards (back wall)
+  [[50,65,'CHICKEN JOY  ₱119'],[200,65,'JOLLY SPAGHETTI ₱89'],[400,65,'BURGER STEAK  ₱129'],[580,65,'PALABOK  ₱99']].forEach(([bx,by,txt])=>{
+    ctx.fillStyle='#800010'; ctx.fillRect(bx,by,180,50);
+    ctx.fillStyle='#FFD700'; ctx.font='7px "Press Start 2P"';
+    const parts=txt.split('  ');
+    ctx.fillText(parts[0],bx+5,by+20);
+    ctx.fillStyle='#FFFF00'; ctx.font='9px "Press Start 2P"';
+    ctx.fillText(parts[1]||'',bx+5,by+40);
+  });
+  // Counter top
+  ctx.fillStyle='#FFDCAA'; ctx.fillRect(0,155,800,30);
+  // Cash registers
+  [200,400,600].forEach(rx=>{
+    ctx.fillStyle='#333'; ctx.fillRect(rx,120,60,40);
+    ctx.fillStyle='#555'; ctx.fillRect(rx+5,125,50,25);
+    ctx.fillStyle='#00FF00'; ctx.fillRect(rx+10,130,35,12);
+  });
+  // Tables (round, 2-seater style)
+  [[180,270,'#FF6B35'],[420,270,'#C8102E'],[630,270,'#FF6B35']].forEach(([tx,ty,tc])=>{
+    // Table shadow
+    ctx.fillStyle='rgba(0,0,0,0.15)'; ctx.beginPath(); ctx.ellipse(tx,ty+40,70,15,0,0,Math.PI*2); ctx.fill();
+    // Table top
+    ctx.fillStyle=tc; ctx.beginPath(); ctx.arc(tx,ty,55,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,0.2)'; ctx.beginPath(); ctx.arc(tx-15,ty-15,20,0,Math.PI*2); ctx.fill();
+    // Condiments
+    ctx.fillStyle='#FF3333'; ctx.fillRect(tx-5,ty-8,6,14); // ketchup
+    ctx.fillStyle='#FFFF00'; ctx.fillRect(tx+2,ty-8,6,14); // mustard
+    ctx.fillStyle='#FFFFFF'; ctx.fillRect(tx-12,ty-8,5,10); // napkins
+    // Chairs
+    [[-75,-10],[75,-10]].forEach(([cx,cy])=>{
+      ctx.fillStyle='#AA0020'; ctx.fillRect(tx+cx-15,ty+cy,30,30);
+      ctx.fillStyle='#880010'; ctx.fillRect(tx+cx-12,ty+cy-24,24,28);
+    });
+  });
+  // Tray of food on middle table
+  ctx.fillStyle='#8B4513'; ctx.fillRect(395,250,50,8);
+  ctx.fillStyle='#FFD700'; ctx.fillRect(400,238,16,14); // fries
+  ctx.fillStyle='#CC3300'; ctx.fillRect(420,238,20,14); // burger box
+  // Drinks
+  ctx.fillStyle='#DD2222'; ctx.fillRect(398,255,10,20); ctx.fillRect(412,255,10,20); // cups
+  ctx.fillStyle='#FFAAAA'; ctx.fillRect(399,256,8,4); ctx.fillRect(413,256,8,4);
+  // Window (right side, showing outside)
+  ctx.fillStyle='#87CEEB'; ctx.fillRect(720,100,60,140);
+  ctx.strokeStyle='#AA0020'; ctx.lineWidth=6; ctx.strokeRect(720,100,60,140);
+  // Outside view through window
+  ctx.fillStyle='#5CB85C'; ctx.fillRect(720,210,60,30);
+}
+
+function drawScene_Sunset() {
+  const ctx = sceneCtx;
+  ctx.clearRect(0,0,800,400);
+  // DRAMATIC SUNSET SKY
+  const sunsetG = ctx.createLinearGradient(0,0,0,280);
+  sunsetG.addColorStop(0,'#1A0A2E');
+  sunsetG.addColorStop(0.2,'#4A0E2A');
+  sunsetG.addColorStop(0.4,'#C8102E');
+  sunsetG.addColorStop(0.6,'#FF4500');
+  sunsetG.addColorStop(0.75,'#FF6B35');
+  sunsetG.addColorStop(0.85,'#F4A836');
+  sunsetG.addColorStop(0.95,'#FFD700');
+  sunsetG.addColorStop(1,'#FFF5A0');
+  ctx.fillStyle=sunsetG; ctx.fillRect(0,0,800,280);
+  // Sun
+  const sunGlow = ctx.createRadialGradient(400,280,0,400,280,120);
+  sunGlow.addColorStop(0,'rgba(255,255,200,1)');
+  sunGlow.addColorStop(0.3,'rgba(255,180,50,0.😎');
+  sunGlow.addColorStop(0.6,'rgba(255,100,0,0.4)');
+  sunGlow.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=sunGlow; ctx.fillRect(0,160,800,280);
+  // Sun disk
+  ctx.fillStyle='#FFFAD0';
+  ctx.beginPath(); ctx.arc(400,282,45,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='rgba(255,200,100,0.6)';
+  ctx.beginPath(); ctx.arc(400,282,65,0,Math.PI*2); ctx.fill();
+  // Sun rays
+  ctx.strokeStyle='rgba(255,220,100,0.3)'; ctx.lineWidth=3;
+  for(let a=0;a<360;a+=20){
+    const rad=a*Math.PI/180;
+    ctx.beginPath();
+    ctx.moveTo(400+Math.cos(rad)*70,282+Math.sin(rad)*70);
+    ctx.lineTo(400+Math.cos(rad)*120,282+Math.sin(rad)*120);
+    ctx.stroke();
+  }
+  // Clouds with sunset color
+  [[80,100,'rgba(200,100,50,0.6)'],[600,80,'rgba(180,80,40,0.5)'],[250,130,'rgba(220,120,60,0.4)']].forEach(([cx,cy,cc])=>{
+    ctx.fillStyle=cc;
+    ctx.fillRect(cx,cy,80,24); ctx.fillRect(cx+12,cy-12,56,18); ctx.fillRect(cx-4,cy+6,20,12);
+  });
+  // OCEAN
+  const seaG = ctx.createLinearGradient(0,280,0,400);
+  seaG.addColorStop(0,'#FF6B35'); // reflecting sunset
+  seaG.addColorStop(0.2,'#C8502A');
+  seaG.addColorStop(0.5,'#006994');
+  seaG.addColorStop(1,'#004F6E');
+  ctx.fillStyle=seaG; ctx.fillRect(0,280,800,120);
+  // Sun reflection on water
+  const refG = ctx.createLinearGradient(350,280,450,400);
+  refG.addColorStop(0,'rgba(255,200,50,0.😎');
+  refG.addColorStop(1,'rgba(255,150,30,0.2)');
+  ctx.fillStyle=refG; ctx.fillRect(330,280,140,120);
+  // Wave lines
+  for(let wy=285;wy<400;wy+=12){
+    const wave_alpha = (wy-280)/120*0.4+0.1;
+    ctx.strokeStyle=`rgba(255,255,255,${wave_alpha})`;
+    ctx.lineWidth=2;
+    ctx.beginPath();
+    for(let wx=0;wx<800;wx+=4){
+      const h = Math.sin(wx*0.05+wy*0.2)*3;
+      wx===0?ctx.moveTo(wx,wy+h):ctx.lineTo(wx,wy+h);
+    }
+    ctx.stroke();
+  }
+  // BEACH (foreground)
+  const beachG = ctx.createLinearGradient(0,380,0,400);
+  beachG.addColorStop(0,'#F4DFB0'); beachG.addColorStop(1,'#E8C896');
+  ctx.fillStyle=beachG; ctx.fillRect(0,380,800,20);
+  // Beach details
+  ctx.fillStyle='rgba(255,255,255,0.3)';
+  [100,200,350,500,650,700].forEach(fx=>{ ctx.fillRect(fx,384,30,4); ctx.fillRect(fx+5,388,20,3); });
+  // Palm trees
+  [[60,220],[740,220]].forEach(([px,py])=>{
+    // Trunk
+    ctx.fillStyle='#8B5E3C';
+    for(let ti=0;ti<80;ti+=4){
+      const bend = Math.sin(ti*0.1)*3;
+      ctx.fillRect(px+bend,py+ti,8,5);
+    }
+    // Leaves
+    [[-45,-40],[-20,-55],[5,-55],[30,-45],[45,-30],[35,-10],[0,-5],[-30,-10]].forEach(([lx,ly])=>{
+      ctx.fillStyle='#2D6A4F'; ctx.fillRect(px+lx,py+ly,40,8);
+      ctx.fillStyle='#3A8A3A'; ctx.fillRect(px+lx+4,py+ly-4,28,6);
+    });
+    // Coconuts
+    ctx.fillStyle='#8B4513'; ctx.beginPath(); ctx.arc(px+4,py-2,8,0,Math.PI*2); ctx.fill();
+  });
+  // Seashells
+  [[150,385,'#FFC0CB'],[300,388,'#FFE4B5'],[500,386,'#E6E6FA']].forEach(([sx,sy,sc])=>{
+    ctx.fillStyle=sc; ctx.beginPath(); ctx.arc(sx,sy,4,0,Math.PI*2); ctx.fill();
+  });
+}
+
+// ===== TRUCK SCENE =====
+let truckX = -200;
+let truckAnim = 0;
+function drawTruckScene() {
+  const ctx = sceneCtx;
+  drawScene_School('day');
+  // Truck
+  truckX += 3;
+  // Truck body
+  ctx.fillStyle='#CC2222'; ctx.fillRect(truckX,240,180,60);
+  ctx.fillStyle='#AA1111'; ctx.fillRect(truckX+140,230,40,70);
+  // Windows
+  ctx.fillStyle='#88CCFF'; ctx.fillRect(truckX+148,234,28,24);
+  // Wheels
+  [truckX+10,truckX+130].forEach(wx=>{
+    ctx.fillStyle='#111'; ctx.beginPath(); ctx.arc(wx+14,304,16,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#444'; ctx.beginPath(); ctx.arc(wx+14,304,8,0,Math.PI*2); ctx.fill();
+  });
+  // Smoke
+  ctx.fillStyle='rgba(150,150,150,0.4)';
+  [0,1,2].forEach(si=>{
+    ctx.beginPath();
+    ctx.arc(truckX-20+si*15,290-si*10,8+si*4,0,Math.PI*2);
+    ctx.fill();
+  });
+  // Milca walking (getting hit)
+  const milcaHit = truckX > 200 && truckX < 420;
+  const milcaFly = truckX > 380;
+  if(!milcaFly) {
+    drawMilca(ctx, 90, 60, 1.4);
+  } else {
+    // Flying Milca
+    const flyY = 60 - (truckX-380)*0.3;
+    const flyRot = (truckX-380)*0.05;
+    ctx.save();
+    ctx.translate(91*P + 8*P, (flyY+15)*P);
+    ctx.rotate(flyRot);
+    ctx.translate(-8*P, -15*P);
+    drawMilca(ctx, 0, 0, 1.4);
+    ctx.restore();
+  }
+  truckAnim++;
+}
+
+// ===== WEDDING SCENE =====
+let weddingAnim = 0;
+let heartParticles = [];
+function drawWeddingScene(ctx, fullCanvas=false) {
+  const w = fullCanvas?800:800, h=fullCanvas?560:400;
+  drawScene_Sunset();
+  // Add wedding arch
+  const archG = ctx.createLinearGradient(280,100,520,100);
+  archG.addColorStop(0,'#D4A020'); archG.addColorStop(0.5,'#FFD700'); archG.addColorStop(1,'#D4A020');
+  ctx.fillStyle=archG;
+  // Arch pillars
+  ctx.fillRect(290,160,20,180);
+  ctx.fillRect(490,160,20,180);
+  // Arch top (pixel curve)
+  for(let ax=-100;ax<=100;ax+=4){
+    const ay = -(Math.sqrt(10000-ax*ax)/100)*60;
+    ctx.fillStyle='#FFD700';
+    ctx.fillRect(400+ax-2,160+ay,8,8);
+  }
+  // Flowers on arch
+  [290,490].forEach(fx=>{
+    [170,200,230,260,290,320].forEach(fy=>{
+      const flc=['#FF6B99','#FF3355','#FF99BB','#FFAACC'];
+      ctx.fillStyle=flc[Math.floor(fy/30)%4]; ctx.beginPath(); ctx.arc(fx+10,fy,8,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#2D6A4F'; ctx.fillRect(fx+4,fy+6,4,10);
+    });
+  });
+  // Flower petal path
+  ['#FFB6C1','#FF69B4','#FFD700','#FF6B99'].forEach((pc,i)=>{
+    for(let px=200;px<600;px+=30){
+      if((px+i*8)%60<30) { ctx.fillStyle=pc; ctx.beginPath(); ctx.arc(px+(i%3)*8,385,4,0,Math.PI*2); ctx.fill(); }
+    }
+  });
+  // Chairs (pixel pews)
+  [[100,320,'#8B5E3C'],[650,320,'#8B5E3C']].forEach(([gx,gy,gc])=>{
+    for(let ci=0;ci<3;ci++){
+      ctx.fillStyle=gc; ctx.fillRect(gx,gy+ci*30,100,25);
+      ctx.fillStyle=brighten(gc,20); ctx.fillRect(gx,gy+ci*30,100,6);
+      // Guest silhouettes
+      for(let gi=0;gi<3;gi++){
+        ctx.fillStyle='#333'; ctx.fillRect(gx+10+gi*30,gy+ci*30-16,16,20);
+        ctx.fillRect(gx+15+gi*30,gy+ci*30-28,10,14);
+      }
+    }
+  });
+  // Matt & Milca at altar (large, centered)
+  const bobY = Math.sin(weddingAnim*0.03)*1;
+  // Draw them larger and centered
+  ctx.save();
+  ctx.scale(1.8,1.8);
+  drawMilca(ctx, Math.floor(220/1.😎, Math.floor((250+bobY)/1.😎, 1);
+  drawMatt(ctx, Math.floor(290/1.😎, Math.floor((250+bobY)/1.😎, 1);
+  ctx.restore();
+  // Rings glow
+  const ringGlow = ctx.createRadialGradient(390,370,0,390,370,30);
+  ringGlow.addColorStop(0,'rgba(255,215,0,0.6)'); ringGlow.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=ringGlow; ctx.fillRect(360,340,60,60);
+  // Floating hearts
+  if(Math.random()<0.15) heartParticles.push({x:300+Math.random()*200,y:280,vx:(Math.random()-0.5)*2,vy:-2-Math.random(),life:1,size:12+Math.random()*10});
+  heartParticles = heartParticles.filter(hp=>{
+    hp.x+=hp.vx; hp.y+=hp.vy; hp.life-=0.02;
+    if(hp.life<=0) return false;
+    ctx.fillStyle=`rgba(255,100,150,${hp.life})`;
+    ctx.font=`${hp.size}px serif`;
+    ctx.fillText('♥',hp.x,hp.y);
+    return true;
+  });
+  weddingAnim++;
+}
+
+// ===== GAME STATE =====
+const game = {
+  chapter: 0,
+  love: 3,
+  flags: {},
+  currentScene: 'title',
+  dialogueQueue: [],
+  dialogueIndex: 0,
+  onDialogueDone: null,
+  waitingChoice: false,
+  truckPlaying: false,
+  endingType: null,
+};
+
+// ===== UI ELEMENTS =====
+const dialogueBox = document.getElementById('dialogueBox');
+const speakerName = document.getElementById('speakerName');
+const dialogueText = document.getElementById('dialogueText');
+const choicesBox = document.getElementById('choicesBox');
+const chapterCard = document.getElementById('chapterCard');
+const chapterNum = document.getElementById('chapterNum');
+const chapterTitle = document.getElementById('chapterTitle');
+const fadeOverlay = document.getElementById('fadeOverlay');
+const loveBar = document.getElementById('loveBar');
+const loveHearts = document.getElementById('loveHearts');
+
+function updateLoveBar() {
+  loveHearts.textContent = '♥'.repeat(game.love) + '♡'.repeat(5-game.love);
+}
+
+// ===== DIALOGUE SYSTEM =====
+let typewriterTimer = null;
+let currentFullText = '';
+let currentDisplayText = '';
+let typewriterDone = false;
+
+function showDialogue(lines, onDone) {
+  game.dialogueQueue = lines;
+  game.dialogueIndex = 0;
+  game.onDialogueDone = onDone;
+  game.waitingChoice = false;
+  dialogueBox.classList.add('visible');
+  document.getElementById('dialogueContinue').style.display='block';
+  advanceDialogue();
+}
+
+function advanceDialogue() {
+  if (game.waitingChoice) return;
+  if (game.dialogueIndex >= game.dialogueQueue.length) {
+    dialogueBox.classList.remove('visible');
+    if (game.onDialogueDone) { const cb = game.onDialogueDone; game.onDialogueDone=null; cb(); }
+    return;
+  }
+  const line = game.dialogueQueue[game.dialogueIndex];
+  game.dialogueIndex++;
+  if (line.type === 'choice') {
+    showChoices(line.choices, line.onChoose);
+    return;
+  }
+  speakerName.textContent = line.speaker || '';
+  speakerName.style.color = line.color || '#F4A836';
+  currentFullText = line.text;
+  currentDisplayText = '';
+  typewriterDone = false;
+  dialogueText.textContent = '';
+  document.getElementById('dialogueContinue').style.display='none';
+  if (typewriterTimer) clearInterval(typewriterTimer);
+  let i=0;
+  typewriterTimer = setInterval(()=>{
+    if(i<currentFullText.length){
+      currentDisplayText+=currentFullText[i]; i++;
+      dialogueText.textContent=currentDisplayText;
+    } else {
+      clearInterval(typewriterTimer);
+      typewriterDone=true;
+      document.getElementById('dialogueContinue').style.display='block';
+    }
+  },30);
+}
+
+function showChoices(choices, onChoose) {
+  game.waitingChoice = true;
+  choicesBox.innerHTML = '';
+  choicesBox.classList.add('visible');
+  document.getElementById('dialogueContinue').style.display='none';
+  choices.forEach((c,i)=>{
+    const btn = document.createElement('button');
+    btn.className='choice-btn';
+    btn.textContent=`${i+1}. ${c.text}`;
+    btn.onclick=()=>{
+      choicesBox.innerHTML=''; choicesBox.classList.remove('visible');
+      game.waitingChoice=false;
+      if(c.loveChange) { game.love=Math.max(0,Math.min(5,game.love+c.loveChange)); updateLoveBar(); }
+      if(c.flag) game.flags[c.flag]=true;
+      if(onChoose) onChoose(c);
+      else advanceDialogue();
+    };
+    choicesBox.appendChild(btn);
+  });
+}
+
+// ===== SCREEN TRANSITIONS =====
+function fadeOut(cb) {
+  fadeOverlay.style.opacity='1';
+  setTimeout(()=>{ if(cb)cb(); },600);
+}
+function fadeIn() {
+  fadeOverlay.style.opacity='0';
+}
+function switchScreen(from, to, cb) {
+  fadeOut(()=>{
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+    document.getElementById(to+'Screen').classList.add('active');
+    setTimeout(()=>{ fadeIn(); if(cb)cb(); },100);
+  });
+}
+
+function showChapterCard(num, title, cb) {
+  chapterNum.textContent = — KABANATA ${num} —;
+  chapterTitle.textContent = title;
+  chapterCard.classList.add('visible');
+  setTimeout(()=>{ chapterCard.classList.remove('visible'); if(cb)cb(); },3000);
+}
+
+// ===== STORY SCRIPTS =====
+// Chapter 1: Unang Araw
+function chapter1() {
+  showChapterCard('UNO','Unang Tingin',()=>{
+    switchScreen('title','scene',()=>{
+      drawScene_School('day');
+      loveBar.classList.add('visible');
+      updateLoveBar();
+      showDialogue([
+        {speaker:'TAGAPAGSALAYSAY',color:'#AAAAFF',text:'Lunes ng umaga. Paaralan ni Milca. Isang bagong simula ng pasukan.'},
+        {speaker:'TAGAPAGSALAYSAY',color:'#AAAAFF',text:'Si Milca — masaya, matiyaga, at laging nakangiti — ay patakbo papasok ng pinto ng eskuwelahan.'},
+        {speaker:'MILCA',color:'#F9C6CE',text:'Ay nako, halos mahuli na naman ako! Sabi na ni Mama, huwag daw akong matutulog nang maaga...'},
+        {speaker:'TAGAPAGSALAYSAY',color:'#AAAAFF',text:'Biglang... BUMP! Nakabanggaan ni Milca ang isang batang lalaki na humihinto sa may pintuan.'},
+        {speaker:'MILCA',color:'#F9C6CE',text:'Ay! Patawad po, hindi kita nakita—'},
+        {speaker:'MATT',color:'#87CEEB',text:'...'},
+        {speaker:'MATT',color:'#87CEEB',text:'Okay ka lang?'},
+        {speaker:'MILCA',color:'#F9C6CE',text:'O-oo naman. Ikaw? Sori talaga, hindi ko sinasadya.'},
+        {speaker:'MATT',color:'#87CEEB',text:'Ayos lang. Matt. Matt Reyes. Bagong lipat dito.'},
+        {speaker:'MILCA',color:'#F9C6CE',text:'Ah! Bagong estudyante ka pala. Ako si Milca Santos. Bakit ka pala dito sa aming seksyon?'},
+        {speaker:'MATT',color:'#87CEEB',text:'Ipinalipat ako ng tatay ko. Senior High. Section — ano ba tawag sa inyo?'},
+        {speaker:'MILCA',color:'#F9C6CE',text:'Section Rizal! Pareho tayong seksiyon. Halika na, magtuturo sayo ng upuan.'},
+        {speaker:'TAGAPAGSALAYSAY',color:'#AAAAFF',text:'Sa loob ng klase, naupo si Matt sa likod ni Milca. At habang nagtuturo ang guro, lagi niyang mapapansin ang buhok ni Milca na bahagyang umaalog tuwing tumitingin ito sa labas ng bintana.'},
+        {speaker:'GURO',color:'#AAAAAA',text:'Class, ngayon ay tatalakayin natin ang quadratic equations...'},
+        {speaker:'MATT',color:'#87CEEB',text:'(Pst. Milca.)'},
+        {speaker:'MILCA',color:'#F9C6CE',text:'(Huy! Makinig ka, sasabak tayo sa quiz bukas!)'},
+        {speaker:'MATT',color:'#87CEEB',text:'(Hindi ko pa gets ang topic. Makakatulong ka ba sa akin mamaya?)'},
+        {type:'choice', choices:[
+          {text:'Sige, pagkatapos ng klase sa library.',loveChange:1,flag:'library_yes',text_resp:'Ok! Promise, iintindihin ko.'},
+          {text:'Pangit ka naman umasa. Mag-aral ka na lang mag-isa.',loveChange:-1,flag:'library_no',text_resp:'...Sige na nga.'},
+        ], onChoose:(c)=>{
+          showDialogue([
+            {speaker:'MILCA',color:'#F9C6CE',text: game.flags['library_yes'] ? 'Okay! Pagkatapos ng klase sa library ha.' : 'Haha joke lang. Sige ba, tutulungan kita pagkatapos ng klase.'},
+            {speaker:'MATT',color:'#87CEEB',text:'...Salamat.'},
+            {speaker:'TAGAPAGSALAYSAY',color:'#AAAAFF',text:'At mula noon, nagsimulang lumipas ang mga araw na laging magkasama sina Matt at Milca — sa klase, sa library, sa canteen.'},
+          ],()=>chapter2());
+        }},
+      ], null);
+    });
+  });
+}
+
+function chapter2() {
+  showChapterCard('DOS','Ang Pagsasanay',()=>{
+    drawScene_Gym();
+    showDialogue([
+      {speaker:'TAGAPAGSALAYSAY',color:'#AAAAFF',text:'Ilang linggo na ang lumipas. Natuklas ni Milca na pumupunta si Matt sa gym tuwing hapon.'},
+      {speaker:'MILCA',color:'#F9C6CE',text:'Huy! Matt! Nandito ka rin pala!'},
+      {speaker:'MATT',color:'#87CEEB',text:'Milca? Ano ginagawa mo dito?'},
+      {speaker:'MILCA',color:'#F9C6CE',text:'Nag-eenroll ako ng Zumba! Ngayon ko lang nalaman na nandito ka rin pala palagi.'},
+      {speaker:'MATT',color:'#87CEEB',text:'Ah. Boxing saka weightlifting ang ginagawa ko. Tatay ko kasi...'},
+      {speaker:'MATT',color:'#87CEEB',text:'...Gusto niyang maging malakas ako. Para raw daw sa "future".'},
+      {speaker:'MILCA',color:'#F9C6CE',text:'Grabe naman ang pressure. Okay ka lang ba?'},
+      {speaker:'MATT',color:'#87CEEB',text:'Lagi naman. Kaya mo ba akong turuan ng Zumba o ako ang turuan ka ng weights?'},
+      {speaker:'MILCA',color:'#F9C6CE',text:'HAHA. Sige nga, matuto kami ng Zumba instructor namin tapos pagkatapos turuan mo naman ako ng weights!'},
+      {speaker:'TAGAPAGSALAYSAY',color:'#AAAAFF',text:'Mula noon, halos araw-araw na silang nagkikita sa gym. At habang nagtatayo si Matt ng barbell, laging si Milca ang naka-abang na tumulong kung mahulog man.'},
+      {speaker:'MATT',color:'#87CEEB',text:'Milca, saan ka ba sa bahay? Magdadaan kita pagkatapos ng training.'},
+      {speaker:'MILCA',color:'#F9C6CE',text:'Hindi na kaya mo akong mapabigatan. May sarili akong sasakyan — si Kuya.'},
+      {speaker:'MATT',color:'#87CEEB',text:'...Gusto ko lang naman.'},
+      {speaker:'MILCA',color:'#F9C6CE',text:'...Sige na nga. Pupuntahan mo ba ang Jollibee sa daan? Doon kita hihintayin.'},
+      {speaker:'MATT',color:'#87CEEB',text:'Sige.'},
+      {type:'choice',choices:[
+        {text:'(Umangkop si Matt. Masaya siyang may kasama.)',loveChange:1,flag:'gym_bond'},
+        {text:'(Nag-alangan si Matt. Takot siyang lumapit.)',loveChange:0},
+      ],onChoose:()=>{
+        showDialogue([
+          {speaker:'TAGAPAGSALAYSAY',color:'#AAAAFF',text:'At sa unang pagkakataon, naglakad sila nang magkatabi mula gym papunta Jollibee — si Matt, kalmante at tahimik; si Milca, puno ng kwento at tawanan.'},
+        ],()=>chapter3());
+      }},
+    ]);
+  });
+}
+
+function chapter3() {
+  showChapterCard('TRES','Jollibee Date',()=>{
+    drawScene_JollibeeInterior();
+    showDialogue([
+      {speaker:'TAGAPAGSALAYSAY',color:'#AAAAFF',text:'Jollibee. Isang Biyernes ng hapon. Mainit ang panahon pero malamig ang hangin ng aircon sa loob.'},
+      {speaker:'MILCA',color:'#F9C6CE',text:'Ano ba ang gusto mo? Libre kita ngayon, birthday ko kasi bukas!'},
+      {speaker:'MATT',color:'#87CEEB',text:'Talaga? Happy birthday in advance. Chicken Joy ako.'},
+      {speaker:'MILCA',color:'#F9C6CE',text:'Chicken Joy lang? Sige, dalawa tayo. Tsaka Jolly Spaghetti. Tsaka Palabok. Tsaka—'},
+      {speaker:'MATT',color:'#87CEEB',text:'Milca. Isang tray lang yun.'},
+      {speaker:'MILCA',color:'#F9C6CE',text:'Bakit, hindi ka ba kumakain ng marami? Lalaki ka naman eh!'},
+      {speaker:'MATT',color:'#87CEEB',text:'(Tumatawa nang tahimik) Sige na. Order mo na lahat ng gusto mo.'},
+      {speaker:'TAGAPAGSALAYSAY',color:'#AAAAFF',text:'Habang kumakain, nagkukwento si Milca ng buhay niya — tungkol sa pamilya, mga pangarap, at palaging tumatawa si Matt sa mga joke niya kahit hindi palagi funny.'},
+      {speaker:'MILCA',color:'#F9C6CE',text:'Ano ba ang dream mo, Matt? Pagkatapos ng Senior High?'},
+      {speaker:'MATT',color:'#87CEEB',text:'...Engineering. Gusto ko magpatayo ng sariling bahay. Para sa pamilya ko.'},
+      {speaker:'MILCA',color:'#F9C6CE',text:'Wow, seryoso ka naman. Maganda yun.'},
+      {speaker:'MATT',color:'#87CEEB',text:'Ikaw?'},
+      {speaker:'MILCA',color:'#F9C6CE',text:'Ako? Gusto ko maging teacher. Para sa mga bata na katulad ko noon — walang makinig.'},
+      {speaker:'MATT',color:'#87CEEB',text:'...Magaling kang makinig. Ikaw ang nakikinig lagi sa akin.'},
+      {speaker:'MILCA',color:'#F9C6CE',text:'(Namumula) Ano ba yan... kain ka na!'},
+      {type:'choice',choices:[
+        {text:'"Gusto ko ulitin ito. Ikaw at ako, dito."',loveChange:2,flag:'jollibee_promise'},
+        {text:'"Salamat... sa pagkain."',loveChange:0},
+      ],onChoose:(c)=>{
+        if(game.flags['jollibee_promise']){
+          showDialogue([
+            {speaker:'MILCA',color:'#F9C6CE',text:'(Ngumiti nang malawak) ...Sige. Promise ko rin.'},
+            {speaker:'TAGAPAGSALAYSAY',color:'#AAAAFF',text:'Sa mesa ng Jollibee, sa gitna ng ingay ng mga bata at amoy ng fried chicken, nagsimula ang isang bagay na hindi pa nila kilala — pero parehong nararamdaman.'},
+          ],()=>chapter4());
+        } else {
+          showDialogue([
+            {speaker:'MILCA',color:'#F9C6CE',text:'Haha, sabagay. Yung Chicken Joy mo lang ang masarap sa buhay mo no?'},
+            {speaker:'TAGAPAGSALAYSAY',color:'#AAAAFF',text:'At kahit biro lang yon, may kasamang ngiti si Matt na hindi niya maiwasan.'},
+          ],()=>chapter4());
+        }
+      }},
+    ]);
+  });
+}
+
+function chapter4() {
+  showChapterCard('QUATRO','Ang Sulat',()=>{
+    drawScene_School('day');
+    showDialogue([
+      {speaker:'TAGAPAGSALAYSAY',color:'#AAAAFF',text:'Martes ng umaga. Bumabagsak sa mesa ni Matt ang isang tiklop na papel.'},
+      {speaker:'MATT',color:'#87CEEB',text:'(Binukas ang papel — sining ng isang bituin at moon — at nakasulat:)'},
+      {speaker:'SULAT',color:'#FFD700',text:'"Para sa lalaking laging tahimik pero palaging presente. Salamat sa lahat. — M"'},
+      {speaker:'MATT',color:'#87CEEB',text:'...'},
+      {speaker:'CLASSMATE',color:'#AAAAAA',text:'Hoy Matt, may manliligaw ka ba? Haha!'},
+      {speaker:'MATT',color:'#87CEEB',text:'Patahimikin mo ang sarili mo.'},
+      {speaker:'TAGAPAGSALAYSAY',color:'#AAAAFF',text:'Pero sa loob niya, hindi siya makatuon sa klase buong araw.'},
+      {speaker:'TAGAPAGSALAYSAY',color:'#AAAAFF',text:'Pagkatapos ng klase, hinanap niya si Milca sa canteen.'},
+      {speaker:'MATT',color:'#87CEEB',text:'Bakit mo iniwan ang sulat na iyon?'},
+      {speaker:'MILCA',color:'#F9C6CE',text:'(Namumula) Yon? Wala lang. Nagpapasalamat lang ako—'},
+      {speaker:'MATT',color:'#87CEEB',text:'Milca.'},
+      {speaker:'MILCA',color:'#F9C6CE',text:'...?'},
+      {speaker:'MATT',color:'#87CEEB',text:'Gusto kita.'},
+      {speaker:'MILCA',color:'#F9C6CE',text:'...'},
+      {speaker:'MILCA',color:'#F9C6CE',text:'Ang tigas ng ulo mo. Alam ko na yon.'},
+      {speaker:'MATT',color:'#87CEEB',text:'(Natigilan) ...Alam mo na?'},
+      {speaker:'MILCA',color:'#F9C6CE',text:'Matagal ko na rin. (Ngumiti) Hintay mo lang ng sagot ko sa susunod na Sabado.'},
+      {speaker:'TAGAPAGSALAYSAY',color:'#AAAAFF',text:'At mula noon, ang pinaka-matagal na linggo ng buhay ni Matt ay nagsimula.'},
+    ],()=>chapter5());
+  });
+}
+
+function chapter5() {
+  showChapterCard('SINKO','Sabado',()=>{
+    drawScene_House();
+    showDialogue([
+      {speaker:'TAGAPAGSALAYSAY',color:'#AAAAFF',text:'Sabado ng umaga. Bahay ni Milca. Nag-iintay si Matt sa labas — na may hawak na maliit na bouquet ng rosas.'},
+      {speaker:'MATT',color:'#87CEEB',text:'(Sa sarili) Bakit parang mas mahirap ito kaysa sa anumang exam...'},
+      {speaker:'MILCA',color:'#F9C6CE',text:'(Lumabas) Matt! Maaga ka naman.'},
+      {speaker:'MATT',color:'#87CEEB',text:'Ito. Para sa iyo.'},
+      {speaker:'MILCA',color:'#F9C6CE',text:'(Tumanggap ng bulaklak) ...Rosas?'},
+      {speaker:'MATT',color:'#87CEEB',text:'Gusto mo ba ako, Milca?'},
+      {speaker:'MILCA',color:'#F9C6CE',text:'...'},
+      {speaker:'MILCA',color:'#F9C6CE',text:'Ang tanga mo naman. Siyempre naman.'},
+      {speaker:'MATT',color:'#87CEEB',text:'(Nakahinga) ...Maging girlfriend ko?'},
+      {speaker:'MILCA',color:'#F9C6CE',text:'Depende.'},
+      {speaker:'MATT',color:'#87CEEB',text:'Sa ano?'},
+      {speaker:'MILCA',color:'#F9C6CE',text:'Kung handa kang ibahagi sa akin ang kahit anong bagay. Hindi lang ang masasaya. Pati na ang mahihirap.'},
+      {speaker:'MATT',color:'#87CEEB',text:'...Promise.'},
+      {speaker:'MILCA',color:'#F9C6CE',text:'(Ngumiti) Sige. Magiging girlfriend mo na ako, Matt Reyes.'},
+      {speaker:'TAGAPAGSALAYSAY',color:'#AAAAFF',text:'At sa harap ng bahay ni Milca, sa ilalim ng maagang sikat ng araw ng Sabado, nagsimula ang isang bagong kabanata ng kanilang buhay.'},
+      {speaker:'TAGAPAGSALAYSAY',color:'#AAAAFF',text:'Mga darating na linggo — puno ng tawanan sa Jollibee, pagsasanay sa gym, at mga gabi ng text messages hanggang hatinggabi.'},
+    ],()=>chapter6_preEnding());
+  });
+}
+
+function chapter6_preEnding() {
+  showChapterCard('SEIS','Ang Desisyon',()=>{
+    drawScene_School('day');
+    showDialogue([
+      {speaker:'TAGAPAGSALAYSAY',color:'#AAAAFF',text:'Mga buwan ang lumipas. Sila ay maligaya. Natapos ang Senior High at naghihintay ang kinabukasan.'},
+      {speaker:'TAGAPAGSALAYSAY',color:'#AAAAFF',text:'Ngunit isang Biyernes ng hapon, may hindi inaasahang nangyari...'},
+      {speaker:'MILCA',color:'#F9C6CE',text:'Matt... nakatanggap ako ng scholarship. Sa Maynila.'},
+      {speaker:'MATT',color:'#87CEEB',text:'...Talaga?'},
+      {speaker:'MILCA',color:'#F9C6CE',text:'Education course. Full scholarship. Ngunit malayo. Hindi tayo makakapagkita nang madalas.'},
+      {speaker:'MATT',color:'#87CEEB',text:'Kunin mo ang scholarship, Milca. Ito ang pangarap mo.'},
+      {speaker:'MILCA',color:'#F9C6CE',text:'Pero ikaw—'},
+      {speaker:'MATT',color:'#87CEEB',text:'Hihintayin kita. Kahit ilang taon.'},
+      {speaker:'MILCA',color:'#F9C6CE',text:'(Niyakap si Matt) Promise mo?'},
+      {speaker:'MATT',color:'#87CEEB',text:'Promise.'},
+      {speaker:'TAGAPAGSALAYSAY',color:'#AAAAFF',text:'Ang Biyernes na iyon ay ang huli nilang magkasamang hapon sa dating gawi nila.'},
+      {speaker:'TAGAPAGSALAYSAY',color:'#AAAAFF',text:'Kinabukasan — Sabado ng umaga — si Milca ay lalabas ng bahay para bumisita kay Matt bago siya umalis.'},
+      {speaker:'TAGAPAGSALAYSAY',color:'#AAAAFF',text:'Ngunit hindi niya naabot ang kabilang daan.'},
+      {speaker:'TAGAPAGSALAYSAY',color:'#AAAAFF',text:'Ang mundo ay nagbago sa isang kisap-mata.'},
+    ],()=>branchingPoint());
+  });
+}
+
+function branchingPoint() {
+  // Based on love score: high = can choose; low = forced sad
+  if(game.love >= 4) {
+    showDialogue([
+      {speaker:'TAGAPAGSALAYSAY',color:'#AAAAFF',text:'Sa daan, may dumating na malaking sasakyan.'},
+      {type:'choice',choices:[
+        {text:'Tumawid si Milca nang maingat.',flag:'safe_cross',text:'Maingat na tumawid si Milca.'},
+        {text:'Nagmamadali si Milca — hindi siya tumigil.',flag:'unsafe_cross',text:'Nagmamadali si Milca.'},
+      ],onChoose:(c)=>{
+        if(game.flags['safe_cross']) happyEnding();
+        else sadEnding();
+      }},
+    ]);
+  } else {
+    showDialogue([
+      {speaker:'TAGAPAGSALAYSAY',color:'#AAAAFF',text:'Sa daan, nagmamadali si Milca. Gusto niyang makita si Matt bago umalis.'},
+      {speaker:'TAGAPAGSALAYSAY',color:'#AAAAFF',text:'Hindi siya tumigil sa tawiran.'},
+    ],()=>sadEnding());
+  }
+}
+
+// ===== SAD ENDING =====
+function sadEnding() {
+  game.endingType='sad';
+  loveBar.classList.remove('visible');
+  showChapterCard('WAKAS','Ang Katapusan ng Simula',()=>{
+    switchScreen('scene','scene',()=>{
+      truckX=-200;
+      game.truckPlaying=true;
+      // Play truck scene for 8 seconds then show dialogue
+      setTimeout(()=>{
+        game.truckPlaying=false;
+        drawScene_School('day');
+        showDialogue([
+          {speaker:'TAGAPAGSALAYSAY',color:'#AAAAFF',text:'Ang kulog ng gulong. Ang hiyaw ng mga nanonood. Ang katahimikan pagkatapos.'},
+          {speaker:'TAGAPAGSALAYSAY',color:'#AAAAFF',text:'Si Matt ay nakatanggap ng tawag mula sa isang estranyo. Tumakbo siya papunta sa ospital.'},
+          {speaker:'DOKTOR',color:'#AAAAAA',text:'...Paumanhin. Ginawa namin ang lahat.'},
+          {speaker:'MATT',color:'#87CEEB',text:'...'},
+          {speaker:'TAGAPAGSALAYSAY',color:'#AAAAFF',text:'Sa loob ng kuwarto, nakahiga si Milca — tahimik at payapa. Hawak pa niya ang maliit na bulaklak — ang regalo ni Matt noong Sabado.'},
+          {speaker:'MATT',color:'#87CEEB',text:'Milca...'},
+          {speaker:'MATT',color:'#87CEEB',text:'Sinabi ko sa iyo na hihintayin kita. Hindi ko sinabi na aalis ka nang hindi ko alam.'},
+          {speaker:'TAGAPAGSALAYSAY',color:'#AAAAFF',text:'Umupo si Matt sa tabi niya. Hawak ang kamay na laging humahawak sa kanya tuwing nahihirapan.'},
+          {speaker:'MATT',color:'#87CEEB',text:'(Bulong) Sana naging mas maingat ka. Sana naging mas maingat ako...'},
+          {speaker:'TAGAPAGSALAYSAY',color:'#AAAAFF',text:'Nagtayo siya pagkalipas ng ilang oras. Sa labas ng bintana ng ospital, lumipad ang isang mariposa — pula at puti, tulad ng damit ni Milca.'},
+          {speaker:'TAGAPAGSALAYSAY',color:'#AAAAFF',text:'Sa kanyang bulsa, meron pa siyang dalang sulat na hindi na niya maihatid.'},
+          {speaker:'MATT',color:'#87CEEB',text:'(Sa sulat) "Milca, kapag bumalik ka mula Maynila — may surprise ako para sa iyo. Isang tanong. Isang singsing. Isang pangako."'},
+          {speaker:'TAGAPAGSALAYSAY',color:'#AAAAFF',text:'Ang singsing ay nanatiling nasa kanyang bulsa. Ngunit ang pangako — ang pangako ay nanatiling buhay sa bawat gabi na inaalalang ni Matt ang ngiti ni Milca.'},
+          {speaker:'TAGAPAGSALAYSAY',color:'#AAAAFF',text:'At sa bawat Jollibee, sa bawat gym, sa bawat pinto ng paaralan — nandoon si Milca. Sa memorya. Sa puso. Sa hangin.'},
+          {speaker:'TAGAPAGSALAYSAY',color:'#AAAAFF',text:'"Hindi siya nawala. Lumipat lang siya sa mas maliwanag na lugar."'},
+        ],()=>showSadEndingScreen());
+      }, 7000);
+    });
+  });
+}
+
+function showSadEndingScreen() {
+  switchScreen('scene','ending',()=>{
+    const endCanvas = document.getElementById('endingCanvas');
+    const endCtx = endCanvas.getContext('2d');
+    // Dark rain ending
+    endCtx.fillStyle='#0A0614'; endCtx.fillRect(0,0,800,560);
+    // Rain
+    endCtx.strokeStyle='rgba(100,150,200,0.3)'; endCtx.lineWidth=1;
+    for(let i=0;i<100;i++){
+      const rx=Math.random()*800, ry=Math.random()*560;
+      endCtx.beginPath(); endCtx.moveTo(rx,ry); endCtx.lineTo(rx+4,ry+12); endCtx.stroke();
+    }
+    // Silhouette
+    endCtx.fillStyle='#1A1A2E';
+    // Matt sitting silhouette
+    endCtx.fillRect(370,320,60,120); // body
+    endCtx.beginPath(); endCtx.arc(400,310,30,0,Math.PI*2); endCtx.fill(); // head
+    endCtx.fillRect(330,380,40,20); // arm/leg
+    endCtx.fillRect(420,380,50,10); // arm out
+    // Star for Milca
+    endCtx.fillStyle='#FFD700';
+    endCtx.font='30px serif';
+    endCtx.textAlign='center';
+    endCtx.fillText('✦',400,100);
+    endCtx.fillStyle='rgba(255,215,0,0.2)';
+    endCtx.beginPath(); endCtx.arc(400,100,60,0,Math.PI*2); endCtx.fill();
+
+    const endText = document.getElementById('endingText');
+    endText.innerHTML=`
+      <div style="font-family:'Press Start 2P',monospace;font-size:12px;color:#C8102E;text-align:center;text-shadow:0 0 20px #C8102E;margin-bottom:20px;letter-spacing:2px;">✦ MAY LUNGKOT NA WAKAS ✦</div>
+      <div style="font-family:'VT323',monospace;font-size:20px;color:#8899BB;text-align:center;line-height:1.8;max-width:600px;">
+        Kung mahal mo ang isang tao,<br>
+        sabihin mo na habang may pagkakataon.<br><br>
+        Si Milca ay naging bituin sa langit.<br>
+        Si Matt ay naging lalaking may ngiting puno ng luha.<br><br>
+        <span style="color:#556699;font-size:16px;">Ang pag-ibig ay hindi natapos —<br>nagbago lang ang anyo nito.</span>
+      </div>
+      <div style="margin-top:30px;text-align:center;">
+        <button onclick="restartGame()" style="font-family:'Press Start 2P',monospace;font-size:8px;background:#1A0A2E;border:2px solid #C8102E;color:#C8102E;padding:10px 20px;cursor:pointer;">↩ SUBUKAN MULI</button>
+      </div>
+    `;
+  });
+}
+
+// ===== HAPPY ENDING =====
+function happyEnding() {
+  game.endingType='happy';
+  loveBar.classList.remove('visible');
+  showChapterCard('WAKAS','Ang Pangako',()=>{
+    switchScreen('scene','scene',()=>{
+      drawScene_Sunset();
+      showDialogue([
+        {speaker:'TAGAPAGSALAYSAY',color:'#AAAAFF',text:'Tatlong taon ang lumipas. Natapos ni Milca ang kaniyang pag-aaral sa Maynila. Natapos ni Matt ang Engineering course niya.'},
+        {speaker:'TAGAPAGSALAYSAY',color:'#AAAAFF',text:'Sa lahat ng hiwaga ng buhay — nanatiling buo ang kanilang pangako.'},
+        {speaker:'MILCA',color:'#F9C6CE',text:'Alam mo, Matt... akala ko makakalimutan kita noong nasa Maynila ako.'},
+        {speaker:'MATT',color:'#87CEEB',text:'Nakalimutan mo ba?'},
+        {speaker:'MILCA',color:'#F9C6CE',text:'Hindi. Mas lumala pa nga.'},
+        {speaker:'MATT',color:'#87CEEB',text:'(Tumawa nang dahan-dahan) Bago ka pa man bumalik, mayroon na akong gusto sana sabihin.'},
+        {speaker:'MILCA',color:'#F9C6CE',text:'Ano yun?'},
+        {speaker:'MATT',color:'#87CEEB',text:'(Lumuhod) Milca Santos. Tatlong taon kitang hinintay. At handang-handa akong maghintay pa ng walang hanggan — kung kasama mo ang bawat Jollibee, bawat gym, bawat umaga.'},
+        {speaker:'MILCA',color:'#F9C6CE',text:'(Napaluha) M-Matt...'},
+        {speaker:'MATT',color:'#87CEEB',text:'Pakasalan mo ako.'},
+        {speaker:'MILCA',color:'#F9C6CE',text:'...'},
+        {speaker:'MILCA',color:'#F9C6CE',text:'(Tumatawa at umiiyak sabay) Ang tigas ng ulo mo talaga! OO! Oo naman!'},
+        {speaker:'TAGAPAGSALAYSAY',color:'#AAAAFF',text:'Sa dalampasigan, sa oras ng paglubog ng araw, siningahan ni Matt si Milca ng singsing na matagal na niyang inihanda.'},
+        {speaker:'TAGAPAGSALAYSAY',color:'#AAAAFF',text:'At ang kasal? Hindi na matagal.'},
+      ],()=>showWeddingScene());
+    });
+  });
+}
+
+function showWeddingScene() {
+  showChapterCard('EPILOGO','Kasal sa Dalampasigan',()=>{
+    switchScreen('scene','ending',()=>{
+      const endCanvas = document.getElementById('endingCanvas');
+      const endCtx = endCanvas.getContext('2d');
+      endCanvas.width=800; endCanvas.height=560;
+
+      function renderWedding() {
+        // Extended canvas for full screen
+        endCtx.clearRect(0,0,800,560);
+        // Sunset sky (full height)
+        const skyG = endCtx.createLinearGradient(0,0,0,560);
+        skyG.addColorStop(0,'#1A0A2E');
+        skyG.addColorStop(0.2,'#4A0E2A');
+        skyG.addColorStop(0.4,'#C8102E');
+        skyG.addColorStop(0.55,'#FF4500');
+        skyG.addColorStop(0.65,'#FF6B35');
+        skyG.addColorStop(0.75,'#F4A836');
+        skyG.addColorStop(0.85,'#FFD700');
+        skyG.addColorStop(1,'#FFF5A0');
+        endCtx.fillStyle=skyG; endCtx.fillRect(0,0,800,560);
+        // Sun glow
+        const sunG = endCtx.createRadialGradient(400,420,0,400,420,200);
+        sunG.addColorStop(0,'rgba(255,255,200,1)');
+        sunG.addColorStop(0.4,'rgba(255,150,50,0.6)');
+        sunG.addColorStop(1,'rgba(0,0,0,0)');
+        endCtx.fillStyle=sunG; endCtx.fillRect(200,220,400,340);
+        // Sun disk
+        endCtx.fillStyle='#FFFDE0';
+        endCtx.beginPath(); endCtx.arc(400,420,50,0,Math.PI*2); endCtx.fill();
+        // Ocean
+        const seaG = endCtx.createLinearGradient(0,390,0,560);
+        seaG.addColorStop(0,'#FF6B35');
+        seaG.addColorStop(0.3,'#C8502A');
+        seaG.addColorStop(0.7,'#006994');
+        seaG.addColorStop(1,'#004F6E');
+        endCtx.fillStyle=seaG; endCtx.fillRect(0,390,800,170);
+        // Sun reflection
+        const refG = endCtx.createLinearGradient(350,390,450,560);
+        refG.addColorStop(0,'rgba(255,220,50,0.9)');
+        refG.addColorStop(1,'rgba(255,120,20,0.1)');
+        endCtx.fillStyle=refG; endCtx.fillRect(330,390,140,170);
+        // Wave shimmer
+        for(let wy=400;wy<560;wy+=8){
+          const wa=(wy-390)/170*0.5+0.1;
+          endCtx.strokeStyle=`rgba(255,255,255,${wa*0.5})`;
+          endCtx.lineWidth=1;
+          endCtx.beginPath();
+          for(let wx=0;wx<800;wx+=4){
+            const h=Math.sin(wx*0.05+wy*0.3+weddingAnim*0.05)*4;
+            wx===0?endCtx.moveTo(wx,wy+h):endCtx.lineTo(wx,wy+h);
+          }
+          endCtx.stroke();
+        }
+        // Beach
+        const beachG2 = endCtx.createLinearGradient(0,510,0,560);
+        beachG2.addColorStop(0,'#F4DFB0'); beachG2.addColorStop(1,'#E8C896');
+        endCtx.fillStyle=beachG2; endCtx.fillRect(0,510,800,50);
+        // Arch
+        endCtx.fillStyle='#FFD700';
+        endCtx.fillRect(310,200,16,220); endCtx.fillRect(474,200,16,220);
+        // Arch curve
+        for(let ax=-80;ax<=80;ax+=4){
+          const ay=-(Math.sqrt(6400-ax*ax)/80)*50;
+          endCtx.fillStyle='#FFD700'; endCtx.fillRect(400+ax-2,200+ay,8,8);
+        }
+        // Flowers on arch
+        ['#FF6B99','#FF3355','#FFD700','#FF99BB'].forEach((fc,fi)=>{
+          [220,250,280,310,340,370,400].forEach(fy=>{
+            [310,490].forEach(fx=>{
+              endCtx.fillStyle=fc; endCtx.beginPath(); endCtx.arc(fx+8,fy+(fi*4),6,0,Math.PI*2); endCtx.fill();
+            });
+          });
+        });
+        // Petal path
+        for(let px=200;px<600;px+=20){
+          ['#FF69B4','#FFD700','#FFB6C1'][Math.floor(px/80)%3];
+          endCtx.fillStyle=['#FF69B4','#FFD700','#FFB6C1'][Math.floor(px/30)%3];
+          endCtx.beginPath(); endCtx.arc(px,515,4,0,Math.PI*2); endCtx.fill();
+        }
+        // Palm trees
+        [[50,320],[750,320]].forEach(([px,py])=>{
+          endCtx.fillStyle='#7A4F2A';
+          for(let ti=0;ti<py-200;ti+=4){ endCtx.fillRect(px+Math.sin(ti*0.08)*4,200+ti,8,5); }
+          [[-40,-40],[-15,-55],[10,-55],[35,-42],[46,-28],[32,-8],[0,-4],[-28,-9]].forEach(([lx,ly])=>{
+            endCtx.fillStyle='#2D6A4F'; endCtx.fillRect(px+lx,py+ly,36,7);
+          });
+          endCtx.fillStyle='#6B3A10'; endCtx.beginPath(); endCtx.arc(px+4,py-4,7,0,Math.PI*2); endCtx.fill();
+        });
+        // Guests
+        [[80,380],[160,380],[620,380],[700,380],[100,340],[680,340]].forEach(([gx,gy])=>{
+          endCtx.fillStyle='#2A1A4A'; endCtx.fillRect(gx-8,gy,16,30); endCtx.beginPath(); endCtx.arc(gx,gy,10,0,Math.PI*2); endCtx.fill();
+        });
+        // Matt sprite (groom)
+        const bobY2 = Math.sin(weddingAnim*0.04)*1;
+        endCtx.save(); endCtx.scale(2,2);
+        drawMatt(endCtx, 195, Math.floor((280+bobY2)/2), 1);
+        endCtx.restore();
+        // Milca sprite (bride - with white dress)
+        endCtx.save(); endCtx.scale(2,2);
+        drawMilca(endCtx, Math.floor(248), Math.floor((280+bobY2)/2), 1);
+        endCtx.restore();
+        // White veil
+        endCtx.fillStyle='rgba(255,255,255,0.7)'; endCtx.fillRect(490,160,50,120);
+        // Ring glow
+        const ringG = endCtx.createRadialGradient(440,430,0,440,430,40);
+        ringG.addColorStop(0,'rgba(255,215,0,0.😎'); ringG.addColorStop(1,'rgba(0,0,0,0)');
+        endCtx.fillStyle=ringG; endCtx.fillRect(400,390,80,80);
+        // Hearts
+        if(Math.random()<0.2) heartParticles.push({x:350+Math.random()*200,y:350,vx:(Math.random()-0.5)*2,vy:-3-Math.random()*2,life:1,size:16+Math.random()*12});
+        heartParticles=heartParticles.filter(hp=>{
+          hp.x+=hp.vx; hp.y+=hp.vy; hp.life-=0.015;
+          if(hp.life<=0) return false;
+          endCtx.fillStyle=`rgba(255,80,120,${hp.life})`;
+          endCtx.font=`${hp.size}px serif`; endCtx.textAlign='center';
+          endCtx.fillText('♥',hp.x,hp.y);
+          return true;
+        });
+        // Stars appearing
+        endCtx.fillStyle='rgba(255,255,220,0.6)';
+        for(let i=0;i<15;i++){
+          const sx=Math.sin(i*137+weddingAnim*0.01)*380+400;
+          const sy=Math.cos(i*97)*80+60;
+          const pulse=(Math.sin(weddingAnim*0.08+i)*0.5+0.5)*0.8+0.2;
+          endCtx.globalAlpha=pulse;
+          endCtx.fillRect(sx,sy,3,3);
+        }
+        endCtx.globalAlpha=1;
+        weddingAnim++;
+        requestAnimationFrame(renderWedding);
+      }
+      renderWedding();
+
+      const endText=document.getElementById('endingText');
+      endText.innerHTML=`
+        <div style="position:relative;z-index:10;text-align:center;padding:20px;">
+          <div style="font-family:'Press Start 2P',monospace;font-size:11px;color:#FFD700;text-shadow:0 0 20px #FFD700,0 0 40px #FF6B35;margin-bottom:16px;letter-spacing:3px;animation:titleFloat 2s ease-in-out infinite;">★ MALIGAYANG WAKAS ★</div>
+          <div style="font-family:'VT323',monospace;font-size:21px;color:#FFF5E0;line-height:1.8;text-shadow:2px 2px 0 rgba(0,0,0,0.8);">
+            Sa tabi ng dagat, sa kulay ng paglubog ng araw,<br>
+            nangako sila sa isa't isa — habang buhay.<br><br>
+            <span style="color:#FFD700;font-size:19px;">Si Matt at Milca — mula sa isang banggaan<br>sa pintuan ng paaralan, hanggang altar sa dalampasigan.</span><br><br>
+            <span style="color:#FFB6C1;font-size:17px;">"Ang pag-ibig hindi lang isang pakiramdam.<br>Ito ay isang desisyon — bawat araw."</span>
+          </div>
+          <div style="margin-top:20px;">
+            <button onclick="restartGame()" style="font-family:'Press Start 2P',monospace;font-size:7px;background:rgba(10,6,30,0.8);border:2px solid #FFD700;color:#FFD700;padding:8px 16px;cursor:pointer;">↩ MAGLARO MULI</button>
+          </div>
+        </div>
+      `;
+    });
+  });
+}
+
+// ===== CONTROLS =====
+const keys={};
+document.addEventListener('keydown',e=>{
+  keys[e.key]=true;
+  if(e.key===' '||e.key==='Enter'){
+    if(document.getElementById('titleScreen').classList.contains('active')){
+      startGame(); return;
+    }
+    if(dialogueBox.classList.contains('visible')&&!game.waitingChoice){
+      if(!typewriterDone){
+        // Skip typewriter
+        if(typewriterTimer) clearInterval(typewriterTimer);
+        dialogueText.textContent=currentFullText;
+        typewriterDone=true;
+        document.getElementById('dialogueContinue').style.display='block';
+      } else {
+        advanceDialogue();
+      }
+    }
+    if(document.getElementById('mapScreen').classList.contains('active')){
+      const nearby=getNearbyLocation();
+      if(nearby) enterLocation(nearby);
+    }
+  }
+  e.preventDefault();
+});
+document.addEventListener('keyup',e=>{ keys[e.key]=false; });
+
+// Click to advance dialogue
+dialogueBox.addEventListener('click',()=>{
+  if(!game.waitingChoice){
+    if(!typewriterDone){
+      if(typewriterTimer) clearInterval(typewriterTimer);
+      dialogueText.textContent=currentFullText;
+      typewriterDone=true;
+      document.getElementById('dialogueContinue').style.display='block';
+    } else {
+      advanceDialogue();
+    }
+  }
+});
+
+function enterLocation(loc) {
+  const locMap = {school:'chapter1',gym:'chapter2',house:'chapter5',jollibee:'chapter3'};
+  // Just use as decoration for now; story is linear
+}
+
+// ===== MAP MOVEMENT =====
+function updateMap() {
+  if(!document.getElementById('mapScreen').classList.contains('active')) return;
+  if(dialogueBox.classList.contains('visible')) return;
+  let moved=false;
+  if(keys['ArrowLeft']||keys['a']||keys['A']){player.x-=player.speed;player.facing='left';moved=true;}
+  if(keys['ArrowRight']||keys['d']||keys['D']){player.x+=player.speed;player.facing='right';moved=true;}
+  if(keys['ArrowUp']||keys['w']||keys['W']){player.y-=player.speed;player.facing='up';moved=true;}
+  if(keys['ArrowDown']||keys['s']||keys['S']){player.y+=player.speed;player.facing='down';moved=true;}
+  // Clamp
+  player.x=Math.max(16,Math.min(784,player.x));
+  player.y=Math.max(30,Math.min(530,player.y));
+  if(moved){player.frameTimer++;if(player.frameTimer>4){player.walkFrame++;player.frameTimer=0;}}
+  drawWorldMap();
+}
+
+// ===== GAME START =====
+function startGame() {
+  fadeOut(()=>{
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+    document.getElementById('sceneScreen').classList.add('active');
+    setTimeout(()=>{ fadeIn(); chapter1(); },100);
+  });
+}
+
+function restartGame() {
+  game.love=3; game.flags={}; game.endingType=null;
+  heartParticles=[];
+  fadeOut(()=>{
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+    document.getElementById('titleScreen').classList.add('active');
+    setTimeout(()=>{ fadeIn(); },100);
+  });
+}
+
+// ===== AUDIO (synthetic 8-bit) =====
+let audioCtx=null;
+let bgmPlaying=false;
+let bgmNodes=[];
+
+function toggleMusic() {
+  if(!audioCtx) audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+  if(bgmPlaying){ bgmNodes.forEach(n=>{try{n.stop();}catch(e){}});bgmNodes=[];bgmPlaying=false; document.getElementById('musicBtn').textContent='♪ BGM'; }
+  else { playBGM(); bgmPlaying=true; document.getElementById('musicBtn').textContent='⏹ BGM'; }
+}
+
+function playBGM() {
+  if(!audioCtx) return;
+  // Simple looping melody (8-bit style)
+  const melody=[523,587,659,698,784,698,659,587,523,494,440,494,523,523,523];
+  const durations=[0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.6,0.6,0.6];
+  let time=audioCtx.currentTime+0.1;
+  function scheduleMelody(){
+    melody.forEach((freq,i)=>{
+      const osc=audioCtx.createOscillator();
+      const gain=audioCtx.createGain();
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.type='square';
+      osc.frequency.value=freq;
+      gain.gain.setValueAtTime(0.08,time);
+      gain.gain.exponentialRampToValueAtTime(0.001,time+durations[i]);
+      osc.start(time); osc.stop(time+durations[i]);
+      bgmNodes.push(osc);
+      time+=durations[i];
+    });
+  }
+  scheduleMelody();
+  const totalDur = durations.reduce((a,b)=>a+b,0);
+  setTimeout(()=>{ if(bgmPlaying) playBGM(); }, totalDur*1000);
+}
+
+// ===== MAIN GAME LOOP =====
+function gameLoop() {
+  // Stars animation always runs on title
+  if(document.getElementById('titleScreen').classList.contains('active')){
+    drawStars(); drawTitleChars();
+  }
+  // Map update
+  if(document.getElementById('mapScreen').classList.contains('active')){
+    updateMap();
+  }
+  // Truck scene
+  if(game.truckPlaying && document.getElementById('sceneScreen').classList.contains('active')){
+    drawTruckScene();
+  }
+  requestAnimationFrame(gameLoop);
+}
+
+// Init
+updateLoveBar();
+gameLoop();
+</script>
+</body>
+</html
